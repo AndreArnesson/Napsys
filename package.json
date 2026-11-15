@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "design:preview": "vite --config design-preview/vite.config.ts",
+    "design:check": "tsc --noEmit -p design-preview/tsconfig.json",
+    "design:build": "vite build --config design-preview/vite.config.ts && node design-preview/standalone.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
