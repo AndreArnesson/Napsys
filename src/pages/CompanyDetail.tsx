@@ -9,6 +9,7 @@ import { MainLayout } from '@/components/layout/MainLayout';
 import { ShareCompanyDialog } from '@/components/company/ShareCompanyDialog';
 import { CompanyAssistant } from '@/components/company/CompanyAssistant';
 import { BorsdataLink } from '@/components/company/BorsdataLink';
+import { companyLinksTranslations } from '@/i18n/companyLinks';
 import { companyAssistantTranslations } from '@/i18n/companyAssistant';
 import { researchExperience } from '@/i18n/researchExperience';
 import { MOSBadge } from '@/components/company/MOSBadge';
@@ -661,7 +662,7 @@ export default function CompanyDetail() {
               )}
               <RatingBadge rating={latestAnalysis?.rating as 'buy' | 'hold' | 'sell' | null} size="lg" />
               <MOSBadge value={latestAnalysis?.margin_of_safety} size="lg" />
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={`https://marknadssok.fi.se/Publiceringsklient/sv-SE/Search/Search?SearchFunctionType=Insyn&Utgivare=${encodeURIComponent(company.name)}`}
                   target="_blank"
@@ -672,10 +673,24 @@ export default function CompanyDetail() {
                   FI Insyn
                 </a>
                 <BorsdataLink companyId={company.id} name={company.name} ticker={company.ticker} exchange={company.exchange} />
+                <a
+                  href={`https://x.com/search?q=${encodeURIComponent([company.name, company.ticker].filter(Boolean).join(' '))}&src=typed_query&f=live`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={companyLinksTranslations[language].latestXTitle}
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  {companyLinksTranslations[language].latestX}
+                </a>
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:pt-8">
+            <Button variant="outline" size="sm" onClick={() => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set('tab', 'assistant'); return next; }, { replace: true })}>
+              <Building2 className="h-4 w-4" aria-hidden="true" />
+              {companyAssistantTranslations[language].tab}
+            </Button>
             <ShareCompanyDialog companyId={id!} companyName={company.name} ownerId={company.user_id} />
             {isOwner && <FileImportDialog companyId={id!} onImportFinancials={handleImportFinancials} onImportInsiders={handleImportInsiders} />}
             {isOwner && <Button disabled={creatingAnalysis} onClick={handleCreateAnalysis}>
@@ -693,7 +708,6 @@ export default function CompanyDetail() {
             <TabsTrigger value="balance-sheet">{t.company.balanceSheet}</TabsTrigger>
             <TabsTrigger value="insiders">{t.company.insiders}</TabsTrigger>
             <TabsTrigger value="analysis">{t.analysis.title}{!!allAnalyses?.length && <span aria-hidden="true" className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums">{allAnalyses.length}</span>}</TabsTrigger>
-            <TabsTrigger value="assistant">{companyAssistantTranslations[language].tab}</TabsTrigger>
           </TabsList>
           </div>
 
@@ -973,6 +987,9 @@ export default function CompanyDetail() {
             )}
 
           </TabsContent>
+          <TabsContent value="assistant" className="space-y-6">
+            <CompanyAssistant companyId={id!} isOwner={isOwner} />
+          </TabsContent>
 
           {/* Balance Sheet Tab */}
           <TabsContent value="balance-sheet" className="space-y-6">
@@ -1097,9 +1114,6 @@ export default function CompanyDetail() {
                 ))}
               </div>
             )}
-          </TabsContent>
-          <TabsContent value="assistant" className="space-y-6">
-            <CompanyAssistant companyId={id!} isOwner={isOwner} />
           </TabsContent>
         </Tabs>
       </div>
