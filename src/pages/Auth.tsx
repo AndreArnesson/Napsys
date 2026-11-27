@@ -5,26 +5,30 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TrendingUp, Loader2 } from 'lucide-react';
+import { BookOpen, Layers3, BriefcaseBusiness, Loader2 } from 'lucide-react';
+import { BrandMark } from '@/components/layout/BrandMark';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
 const authSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.string().email(),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 export default function Auth() {
   const navigate = useNavigate();
   const { user, signIn, signUp, signInWithGoogle, loading: authLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
+  const copy = workspaceExperience[language];
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('login');
 
   useEffect(() => {
     if (user) {
@@ -37,7 +41,7 @@ export default function Auth() {
     
     const result = authSchema.safeParse({ email, password });
     if (!result.success) {
-      toast.error(result.error.errors[0].message);
+      toast.error(result.error.errors[0].path[0] === 'email' ? copy.invalidEmail : copy.shortPassword);
       return;
     }
 
@@ -54,13 +58,13 @@ export default function Auth() {
     e.preventDefault();
 
     if (password !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(copy.passwordsDiffer);
       return;
     }
 
     const result = authSchema.safeParse({ email, password });
     if (!result.success) {
-      toast.error(result.error.errors[0].message);
+      toast.error(result.error.errors[0].path[0] === 'email' ? copy.invalidEmail : copy.shortPassword);
       return;
     }
 
@@ -70,12 +74,12 @@ export default function Auth() {
 
     if (error) {
       if (error.message.includes('already registered')) {
-        toast.error('This email is already registered. Please log in instead.');
+        toast.error(copy.alreadyRegistered);
       } else {
         toast.error(error.message);
       }
     } else {
-      toast.success('Check your email to verify your account');
+      toast.success(copy.verifyEmail);
     }
   };
 
@@ -98,31 +102,64 @@ export default function Auth() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md space-y-8">
-        {/* Logo */}
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-10 w-10 text-primary" />
-            <span className="text-3xl font-bold">Napsys</span>
-          </div>
-          <p className="text-muted-foreground">Investment Analysis Platform</p>
+    <div className="grid min-h-dvh bg-card lg:grid-cols-2">
+      <section className="hidden flex-col bg-[#102e2b] px-12 py-10 text-white lg:flex xl:px-20">
+        <div className="flex items-center gap-3">
+          <BrandMark className="bg-[#a3e7c2] text-[#102e2b]" />
+          <span className="text-2xl font-semibold tracking-tight">Napsys<span className="text-[#a3e7c2]">.</span></span>
         </div>
-
-        <Card>
-          <Tabs defaultValue="login" className="w-full">
-            <CardHeader>
+        <div className="my-auto max-w-xl py-12">
+          <p className="mb-6 text-xs font-medium uppercase tracking-[0.18em] text-[#a3e7c2]">{copy.authEyebrow}</p>
+          <p className="whitespace-pre-line text-5xl font-medium leading-[1.12] tracking-[-0.04em] xl:text-6xl">{copy.authTitle}</p>
+          <p className="mt-6 max-w-md text-base leading-relaxed text-white/65">{copy.authDescription}</p>
+          <div aria-hidden="true" className="my-8 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] px-6 pb-4 pt-5">
+            <div className="mb-4 flex items-center justify-between"><span className="text-xs tracking-wide text-white/50">{copy.authTagline}</span><Layers3 className="h-4 w-4 text-[#a3e7c2]" /></div>
+            <svg viewBox="0 0 440 115" className="w-full" fill="none">
+              <path d="M0 24H440M0 58H440M0 92H440" stroke="white" strokeOpacity=".07" />
+              <path d="M0 96 35 89 72 95 109 72 145 78 182 51 218 61 255 38 291 47 327 23 364 31 402 13 440 5" stroke="#a3e7c2" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M0 96 45 94 90 86 135 83 180 70 225 73 270 60 315 57 360 46 405 43 440 36" stroke="white" strokeOpacity=".3" strokeWidth="1.5" strokeDasharray="4 5" />
+            </svg>
+          </div>
+          <div className="space-y-5">
+            {[
+              { Icon: BookOpen, title: copy.authFeature1, description: copy.authFeature1Description },
+              { Icon: Layers3, title: copy.authFeature2, description: copy.authFeature2Description },
+              { Icon: BriefcaseBusiness, title: copy.authFeature3, description: copy.authFeature3Description },
+            ].map(({ Icon, title, description }) => <div key={title} className="flex items-start gap-4">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-[#a3e7c2]"><Icon className="h-4 w-4" /></div>
+              <div><p className="text-sm font-medium">{title}</p><p className="mt-1 text-sm leading-relaxed text-white/50">{description}</p></div>
+            </div>)}
+          </div>
+        </div>
+        <p className="text-xs text-white/40">{copy.authFooter}</p>
+      </section>
+      <section className="flex min-h-dvh flex-col px-6 py-7 sm:px-12">
+        <div className="flex items-center justify-between gap-4 lg:justify-end">
+          <div className="flex items-center gap-2 lg:hidden"><BrandMark /><span className="text-xl font-semibold tracking-tight">Napsys.</span></div>
+          <div className="flex rounded-lg border p-1" aria-label={t.settings.language}>
+            {(['sv', 'en'] as const).map(value => <button key={value} type="button" onClick={() => setLanguage(value)} aria-pressed={language === value} className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${language === value ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{value.toUpperCase()}</button>)}
+          </div>
+        </div>
+        <div className="mx-auto my-auto w-full max-w-sm space-y-7 py-12">
+        <div>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-primary">{copy.authTagline}</p>
+          <h1 className="text-3xl font-semibold tracking-tight">{activeTab === 'login' ? copy.authWelcome : copy.authCreate}</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{activeTab === 'login' ? copy.authWelcomeDescription : copy.authCreateDescription}</p>
+        </div>
+        <Card className="border-0 shadow-none">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <CardHeader className="px-0 pt-0">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="login">{t.auth.login}</TabsTrigger>
                 <TabsTrigger value="signup">{t.auth.signup}</TabsTrigger>
               </TabsList>
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-5 px-0 pb-0">
               {/* Google OAuth */}
               <Button
                 variant="outline"
-                className="w-full gap-2"
+                className="h-11 w-full gap-2"
                 onClick={handleGoogleLogin}
                 disabled={loading}
               >
@@ -165,7 +202,7 @@ export default function Auth() {
                     <Label htmlFor="login-email">{t.auth.email}</Label>
                     <Input
                       id="login-email"
-                      type="email"
+                      type="email" autoComplete="email" className="h-11"
                       placeholder="name@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -176,13 +213,14 @@ export default function Auth() {
                     <Label htmlFor="login-password">{t.auth.password}</Label>
                     <Input
                       id="login-password"
-                      type="password"
+                      autoComplete="current-password"
+                      type="password" className="h-11"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
+                  <Button type="submit" className="h-11 w-full" disabled={loading}>
                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {t.auth.login}
                   </Button>
@@ -196,7 +234,7 @@ export default function Auth() {
                     <Label htmlFor="signup-email">{t.auth.email}</Label>
                     <Input
                       id="signup-email"
-                      type="email"
+                      type="email" autoComplete="email" className="h-11"
                       placeholder="name@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -207,7 +245,9 @@ export default function Auth() {
                     <Label htmlFor="signup-password">{t.auth.password}</Label>
                     <Input
                       id="signup-password"
-                      type="password"
+                      autoComplete="new-password"
+                      placeholder={copy.passwordHint}
+                      type="password" className="h-11"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -217,13 +257,14 @@ export default function Auth() {
                     <Label htmlFor="confirm-password">{t.auth.confirmPassword}</Label>
                     <Input
                       id="confirm-password"
-                      type="password"
+                      autoComplete="new-password"
+                      type="password" className="h-11"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
+                  <Button type="submit" className="h-11 w-full" disabled={loading}>
                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {t.auth.signup}
                   </Button>
@@ -233,6 +274,8 @@ export default function Auth() {
           </Tabs>
         </Card>
       </div>
+        <p className="text-center text-xs text-muted-foreground">Napsys · {copy.authFooter}</p>
+      </section>
     </div>
   );
 }

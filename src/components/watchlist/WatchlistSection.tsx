@@ -8,9 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Trash2, Star, Loader2, X, GripVertical, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Plus, Trash2, Star, Loader2, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import debounce from 'lodash/debounce';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { dashboardExperience } from '@/i18n/dashboardExperience';
 
 interface WatchlistItem {
   id: string;
@@ -24,21 +26,22 @@ interface WatchlistItem {
   custom_columns: Record<string, string>;
 }
 
-const FIXED_COLUMNS = [
-  { key: 'ticker', label: 'Ticker' },
-  { key: 'company_name', label: 'Bolag' },
-  { key: 'conviction', label: 'Övertygelse' },
-  { key: 'notes', label: 'Anteckningar' },
-];
-
 export function WatchlistSection() {
   const { user } = useAuth();
+  const { language } = useLanguage();
+  const copy = dashboardExperience[language];
+  const fixedColumns = [
+    { key: 'ticker', label: copy.ticker },
+    { key: 'company_name', label: copy.companyName },
+    { key: 'conviction', label: copy.conviction },
+    { key: 'notes', label: copy.notes },
+  ];
   const queryClient = useQueryClient();
   const [newColName, setNewColName] = useState('');
   const [addColOpen, setAddColOpen] = useState(false);
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
 
-  const { data: watchlist, isLoading } = useQuery({
+  const { data: watchlist, isLoading, isError, refetch } = useQuery({
     queryKey: ['watchlist', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -80,7 +83,7 @@ export function WatchlistSection() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['watchlist'] });
     },
-    onError: () => toast.error('Kunde inte spara'),
+    onError: () => toast.error(copy.saveFailed),
   });
 
   const addRowMutation = useMutation({
@@ -95,7 +98,7 @@ export function WatchlistSection() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['watchlist'] });
     },
-    onError: () => toast.error('Kunde inte lägga till rad'),
+    onError: () => toast.error(copy.addFailed),
   });
 
   const deleteMutation = useMutation({
@@ -137,7 +140,7 @@ export function WatchlistSection() {
     setColumnOrder(prev => [...prev, newColName]);
     setNewColName('');
     setAddColOpen(false);
-    toast.success(`Kolumn "${newColName}" tillagd`);
+    toast.success(`${copy.columnAdded}: ${newColName}`);
   };
 
   const handleDeleteColumn = (colName: string) => {
@@ -148,7 +151,7 @@ export function WatchlistSection() {
       updateMutation.mutate({ itemId: item.id, updates: { custom_columns: newCustom } });
     });
     setColumnOrder(prev => prev.filter(n => n !== colName));
-    toast.success(`Kolumn "${colName}" borttagen`);
+    toast.success(`${copy.columnRemoved}: ${colName}`);
   };
 
   // Move row up/down
@@ -184,26 +187,31 @@ export function WatchlistSection() {
   };
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Star className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-semibold">Bevakningslista</h2>
+    <section className="space-y-4" aria-labelledby="watchlist-heading">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Star className="h-5 w-5 shrink-0 text-primary" />
+          <div><h2 id="watchlist-heading" className="text-lg font-semibold">{copy.watchlist}</h2><p className="mt-1 text-sm text-muted-foreground">{copy.watchlistDescription}</p></div>
         </div>
+        {!!watchlist?.length && <Button variant="outline" size="sm" className="self-start" onClick={() => addRowMutation.mutate()} disabled={addRowMutation.isPending}><Plus className="h-4 w-4" />{copy.addRow}</Button>}
       </div>
 
       {isLoading ? (
         <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+      ) : isError ? (
+        <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><h3 className="font-semibold">{copy.watchlistLoadFailed}</h3><Button variant="outline" onClick={() => refetch()}>{copy.retry}</Button></CardContent></Card>
+      ) : !watchlist?.length ? (
+        <Card className="border-dashed bg-card/60 shadow-none"><CardContent className="flex flex-col items-center px-6 py-10 text-center"><Star className="mb-4 h-6 w-6 text-primary/60" /><h3 className="font-semibold">{copy.watchlistEmpty}</h3><p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{copy.watchlistEmptyDescription}</p><Button variant="outline" className="mt-5" onClick={() => addRowMutation.mutate()} disabled={addRowMutation.isPending}>{addRowMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{copy.addRow}</Button></CardContent></Card>
       ) : (
         <Card>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead className="w-10"></TableHead>
-                    {FIXED_COLUMNS.map(col => (
-                      <TableHead key={col.key} className="min-w-[100px]">{col.label}</TableHead>
+                    {fixedColumns.map(col => (
+                      <TableHead key={col.key} className={col.key === 'notes' ? 'min-w-[200px]' : 'min-w-[140px]'}>{col.label}</TableHead>
                     ))}
                     {customColumnNames.map((colName, ci) => (
                       <TableHead key={colName} className="min-w-[100px]">
@@ -215,6 +223,7 @@ export function WatchlistSection() {
                               className="h-4 w-4 opacity-40 hover:opacity-100"
                               onClick={() => moveColumn(ci, 'left')}
                               disabled={ci === 0}
+                              aria-label={`${copy.moveLeft}: ${colName}`}
                             >
                               <ArrowLeft className="h-3 w-3" />
                             </Button>
@@ -227,6 +236,7 @@ export function WatchlistSection() {
                               className="h-4 w-4 opacity-40 hover:opacity-100"
                               onClick={() => moveColumn(ci, 'right')}
                               disabled={ci === customColumnNames.length - 1}
+                              aria-label={`${copy.moveRight}: ${colName}`}
                             >
                               <ArrowRight className="h-3 w-3" />
                             </Button>
@@ -236,30 +246,33 @@ export function WatchlistSection() {
                             size="icon"
                             className="h-5 w-5 opacity-50 hover:opacity-100"
                             onClick={() => handleDeleteColumn(colName)}
+                            aria-label={`${copy.removeColumn}: ${colName}`}
                           >
                             <X className="h-3 w-3" />
                           </Button>
                         </div>
                       </TableHead>
                     ))}
-                    <TableHead className="w-[80px]">
+                    <TableHead className="w-[140px]">
                       <Popover open={addColOpen} onOpenChange={setAddColOpen}>
                         <PopoverTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7">
+                          <Button variant="ghost" size="sm" className="h-8 gap-1.5 whitespace-nowrap text-xs">
                             <Plus className="h-4 w-4" />
+                            {copy.addColumn}
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-56" align="end">
                           <div className="space-y-2">
-                            <Label className="text-xs">Ny kolumn</Label>
+                            <Label htmlFor="watchlist-column-name">{copy.newColumn}</Label>
                             <Input
-                              placeholder="Kolumnnamn..."
+                              id="watchlist-column-name"
+                              placeholder={copy.columnName}
                               value={newColName}
                               onChange={(e) => setNewColName(e.target.value)}
                               onKeyDown={(e) => e.key === 'Enter' && handleAddColumn()}
                             />
                             <Button size="sm" onClick={handleAddColumn} disabled={!newColName.trim()} className="w-full">
-                              Lägg till
+                              {copy.addColumn}
                             </Button>
                           </div>
                         </PopoverContent>
@@ -278,6 +291,7 @@ export function WatchlistSection() {
                             className="h-5 w-5 opacity-40 hover:opacity-100"
                             onClick={() => moveRow(rowIndex, 'up')}
                             disabled={rowIndex === 0}
+                            aria-label={`${copy.moveUp}: ${item.ticker || rowIndex + 1}`}
                           >
                             <ArrowUp className="h-3 w-3" />
                           </Button>
@@ -287,15 +301,17 @@ export function WatchlistSection() {
                             className="h-5 w-5 opacity-40 hover:opacity-100"
                             onClick={() => moveRow(rowIndex, 'down')}
                             disabled={rowIndex === (watchlist?.length ?? 0) - 1}
+                            aria-label={`${copy.moveDown}: ${item.ticker || rowIndex + 1}`}
                           >
                             <ArrowDown className="h-3 w-3" />
                           </Button>
                         </div>
                       </TableCell>
-                      {FIXED_COLUMNS.map(col => (
+                      {fixedColumns.map(col => (
                         <TableCell key={col.key} className="p-1">
                           <Input
-                            className="h-8 border-transparent bg-transparent hover:border-input focus:border-input transition-colors font-mono text-sm"
+                            className={`h-10 border-transparent bg-transparent text-sm transition-colors hover:border-input focus:border-input ${col.key === 'ticker' ? 'font-mono' : ''}`}
+                            aria-label={`${col.label}: ${item.ticker || rowIndex + 1}`}
                             defaultValue={(item as any)[col.key] || ''}
                             placeholder="—"
                             onBlur={(e) => handleCellChange(item, col.key, e.target.value)}
@@ -305,7 +321,8 @@ export function WatchlistSection() {
                       {customColumnNames.map(colName => (
                         <TableCell key={colName} className="p-1">
                           <Input
-                            className="h-8 border-transparent bg-transparent hover:border-input focus:border-input transition-colors text-sm"
+                            className="h-10 border-transparent bg-transparent text-sm transition-colors hover:border-input focus:border-input"
+                            aria-label={`${colName}: ${item.ticker || rowIndex + 1}`}
                             defaultValue={item.custom_columns?.[colName] || ''}
                             placeholder="—"
                             onBlur={(e) => handleCellChange(item, colName, e.target.value)}
@@ -313,7 +330,7 @@ export function WatchlistSection() {
                         </TableCell>
                       ))}
                       <TableCell className="p-1">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteMutation.mutate(item.id)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={`${copy.removeRow}: ${item.ticker || rowIndex + 1}`} onClick={() => deleteMutation.mutate(item.id)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </TableCell>
@@ -321,7 +338,7 @@ export function WatchlistSection() {
                   ))}
                   {/* Add row button */}
                   <TableRow>
-                    <TableCell colSpan={FIXED_COLUMNS.length + customColumnNames.length + 2} className="p-1">
+                    <TableCell colSpan={fixedColumns.length + customColumnNames.length + 2} className="p-2">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -330,7 +347,7 @@ export function WatchlistSection() {
                         disabled={addRowMutation.isPending}
                       >
                         {addRowMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                        Ny rad
+                        {copy.addRow}
                       </Button>
                     </TableCell>
                   </TableRow>

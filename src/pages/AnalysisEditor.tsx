@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { researchExperience } from '@/i18n/researchExperience';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ShareCompanyDialog } from '@/components/company/ShareCompanyDialog';
 import { MOSBadge } from '@/components/company/MOSBadge';
@@ -28,7 +29,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { ArrowLeft, Loader2, Save, CheckCircle, Settings2, Trash2, LayoutDashboard, BarChart3, FileText, Lock, Unlock, Calculator } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ArrowLeft, Loader2, Save, CheckCircle, Settings2, Trash2, LayoutDashboard, BarChart3, FileText, Lock, Unlock, Calculator, ChevronDown } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import debounce from 'lodash/debounce';
@@ -41,7 +43,8 @@ export default function AnalysisEditor() {
 function AnalysisEditorContent() {
   const { id, analysisId } = useParams<{ id: string; analysisId: string }>();
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const copy = researchExperience[language];
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -53,6 +56,7 @@ function AnalysisEditorContent() {
   const [analysisName, setAnalysisName] = useState('');
   const [analysisImages, setAnalysisImages] = useState<string[]>([]);
   const [showQuarterly, setShowQuarterly] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [employees, setEmployees] = useState<string>('');
@@ -570,48 +574,43 @@ function AnalysisEditorContent() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        {(!incomeData?.length || !balanceData?.length || (showQuarterly && !quarterlyIncomeData?.length)
-          || currentAnalysis.current_price == null || currentAnalysis.shares_outstanding == null) &&
-          <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">{t.analysis.missingOriginalData}</p>}
-        {(!analysisSections.calculation_settings || !analysisSections.reporting_currency || !analysisSections.trading_currency) &&
-          <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">{t.analysis.legacyCalculationSettings}</p>}
+        <nav aria-label={copy.companyNavigation} className="flex flex-wrap items-center gap-1 border-b pb-4">
+          <Link to={`/company/${id}?tab=overview`} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <LayoutDashboard className="h-4 w-4" />{t.company.overview}
+          </Link>
+          <Link to={`/company/${id}?tab=financials`} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <BarChart3 className="h-4 w-4" />{t.company.financials}
+          </Link>
+          <Link to={`/company/${id}?tab=analysis`} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <FileText className="h-4 w-4" />{copy.analysisHistory}
+          </Link>
+        </nav>
         {/* Header */}
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div className="space-y-2">
-            {/* Quick navigation bar */}
-            <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
-              <Link
-                to={`/company/${id}?tab=overview`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
-              >
-                <LayoutDashboard className="h-3.5 w-3.5" />Översikt
-              </Link>
-              <Link
-                to={`/company/${id}?tab=financials`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
-              >
-                <BarChart3 className="h-3.5 w-3.5" />Finansiell data
-              </Link>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md bg-background text-foreground font-medium shadow-sm">
-                <FileText className="h-3.5 w-3.5" />Analys
-              </span>
-            </div>
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0 flex-1 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{copy.analysisWorkspace}</p>
+            <h1 className="sr-only">{analysisName || copy.untitledAnalysis}</h1>
             <div className="flex items-center gap-3">
               <Input
-                placeholder="Namnge din analys..."
+                aria-label={copy.analysisName}
+                placeholder={copy.analysisNamePlaceholder}
                 value={analysisName}
                 readOnly={readOnly}
                 onChange={(e) => setAnalysisName(e.target.value)}
-                className="text-2xl font-bold border-none shadow-none px-0 h-auto focus-visible:ring-0 max-w-md"
+                className="h-auto max-w-xl rounded-none border-0 border-b border-transparent bg-transparent px-0 py-1 text-2xl font-semibold tracking-tight shadow-none transition-colors hover:border-border focus-visible:border-primary focus-visible:ring-0 sm:text-3xl"
               />
             </div>
-            <h2 className="text-lg text-muted-foreground">{company?.name}</h2>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to={`/company/${id}?tab=overview`} className="text-sm text-muted-foreground hover:text-primary">{company?.name}</Link>
+              <span aria-hidden="true" className="h-4 border-l" />
               <RatingBadge rating={rating || null} size="lg" />
               {currentMOS !== undefined && <MOSBadge value={currentMOS} size="lg" />}
+              {!readOnly && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                {isSaving ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />{copy.saving}</> : lastSaved ? <><CheckCircle className="h-3.5 w-3.5 text-success" />{t.analysis.autosaved}</> : null}
+              </span>}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:pt-6">
             {company && <ShareCompanyDialog companyId={company.id} companyName={company.name} ownerId={company.user_id} />}
             {!readOnly && !isInvestmentCompany && (
               <Button
@@ -619,22 +618,13 @@ function AnalysisEditorContent() {
                 size="sm"
                 onClick={() => setNapkinMode(m => !m)}
                 className="gap-1.5"
-                title="Servettkalkyl: snabb värdering med bara omsättning, marginal och P/E"
+                title={copy.napkinDescription}
               >
-                <span className="text-base leading-none">🧻</span>
-                Servettkalkyl
+                <Calculator className="h-4 w-4" />
+                {copy.napkin}
               </Button>
             )}
             {!readOnly && <FileImportDialog companyId={id!} onImportFinancials={handleAnalysisImport} onImportInsiders={async () => {}} />}
-            {!readOnly && (isSaving ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /><span>Sparar...</span>
-              </div>
-            ) : lastSaved ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle className="h-4 w-4 text-success" /><span>{t.analysis.autosaved}</span>
-              </div>
-            ) : null)}
             {!readOnly && (
               <Button onClick={() => saveMutation.mutate(editableState)} disabled={saveMutation.isPending} className="gap-2">
                 {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -643,20 +633,20 @@ function AnalysisEditorContent() {
             )}
             {canEdit && <Button variant={isLocked ? "secondary" : "outline"} size="sm" onClick={toggleLock} className="gap-1.5">
               {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
-              {isLocked ? 'Låst' : 'Lås'}
+              {isLocked ? copy.locked : copy.lock}
             </Button>}
             {!readOnly && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="icon"><Trash2 className="h-4 w-4" /></Button>
+                  <Button aria-label={copy.deleteAnalysis} variant="ghost" size="icon" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Ta bort analys?</AlertDialogTitle>
-                    <AlertDialogDescription>Analysen och all kopplad data tas bort permanent.</AlertDialogDescription>
+                    <AlertDialogTitle>{copy.deleteAnalysisQuestion}</AlertDialogTitle>
+                    <AlertDialogDescription>{copy.deleteAnalysisDescription}</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Avbryt</AlertDialogCancel>
+                    <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
                     <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={async () => {
                       await supabase.from('income_statement').delete().eq('analysis_id', analysisId!);
                       await supabase.from('balance_sheet').delete().eq('analysis_id', analysisId!);
@@ -664,7 +654,7 @@ function AnalysisEditorContent() {
                       queryClient.invalidateQueries({ queryKey: ['all-analyses', id] });
                       toast.success('Analys borttagen');
                       navigate(`/company/${id}?tab=analysis`);
-                    }}>Ta bort</AlertDialogAction>
+                    }}>{t.common.delete}</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -672,22 +662,35 @@ function AnalysisEditorContent() {
           </div>
         </div>
 
+        {(!incomeData?.length || !balanceData?.length || (showQuarterly && !quarterlyIncomeData?.length)
+          || currentAnalysis.current_price == null || currentAnalysis.shares_outstanding == null) &&
+          <p role="status" className="rounded-xl border border-warning/20 bg-warning/5 px-4 py-3 text-sm leading-relaxed text-muted-foreground">{t.analysis.missingOriginalData}</p>}
+        {(!analysisSections.calculation_settings || !analysisSections.reporting_currency || !analysisSections.trading_currency) &&
+          <p role="status" className="rounded-xl border bg-card px-4 py-3 text-sm leading-relaxed text-muted-foreground">{t.analysis.legacyCalculationSettings}</p>}
+
         {isLocked && (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
             <Lock className="h-4 w-4" />
-            Denna analys är låst och kan inte redigeras. Klicka på "Låst" ovan för att låsa upp.
+            {copy.lockedDescription}
           </div>
         )}
 
-        {!canEdit && <p className="text-sm text-muted-foreground">{t.sharing.sharedReadOnly}</p>}
+        {!canEdit && <p className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground"><Lock className="h-4 w-4" />{t.sharing.sharedReadOnly}</p>}
 
         {/* Main Layout */}
-        <div className="grid gap-6 xl:grid-cols-4">
+        <div className="grid items-start gap-6 xl:grid-cols-[260px_minmax(0,1fr)]">
           {/* Left Sidebar */}
-          <div className="xl:col-span-1 space-y-6">
+          <Collapsible open={setupOpen} onOpenChange={setSetupOpen} className="min-w-0">
+            <CollapsibleTrigger asChild>
+              <Button variant="outline" className="group h-auto w-full justify-between bg-card px-4 py-3 xl:hidden">
+                <span className="flex items-center gap-3 text-left"><Settings2 className="h-4 w-4 text-primary" /><span><span className="block">{copy.analysisSetup}</span><span className="block text-xs font-normal text-muted-foreground">{copy.analysisSetupDescription}</span></span></span>
+                <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent forceMount className="mt-4 hidden space-y-5 data-[state=open]:block xl:mt-0 xl:block">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2"><Settings2 className="h-4 w-4" />Nyckeldata</CardTitle>
+                <CardTitle className="text-base flex items-center gap-2"><Settings2 className="h-4 w-4 text-primary" />{copy.keyData}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -881,10 +884,11 @@ function AnalysisEditorContent() {
                 </CardContent>
               </Card>
             )}
-          </div>
+            </CollapsibleContent>
+          </Collapsible>
 
           {/* Main Content */}
-          <div className="xl:col-span-3 space-y-6">
+          <div className="min-w-0 space-y-6">
             {isInvestmentCompany ? (
               <>
                 <InvestmentHoldings

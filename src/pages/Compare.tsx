@@ -1,9 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import debounce from 'lodash/debounce';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -138,6 +141,8 @@ interface FundItem {
   custom_fields?: Record<string, string> | null;
 }
 
+const EMPTY_FUNDS: FundItem[] = [];
+
 // ─── Inline cell components ────────────────────────────────────────────────────
 
 function NumCell({ value, onChange, suffix }: { value: number | null | undefined; onChange: (v: number | null) => void; suffix?: string }) {
@@ -249,6 +254,7 @@ interface RowPanelProps {
 }
 
 function RowPanel({ visibleRows, onToggleRow, onToggleSection, customRowDefs, onAddCustomRow, onDeleteCustomRow }: RowPanelProps) {
+  const panelId = useId();
   const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed);
   const [newLabel, setNewLabel] = useState('');
 
@@ -285,7 +291,7 @@ function RowPanel({ visibleRows, onToggleRow, onToggleSection, customRowDefs, on
             <div key={section.id}>
               <div className="flex items-center gap-1.5 py-1">
                 <Checkbox
-                  id={`sec-${section.id}`}
+                  id={`${panelId}-sec-${section.id}`}
                   checked={allVisible ? true : someVisible ? 'indeterminate' : false}
                   onCheckedChange={checked => onToggleSection(section.id, !!checked)}
                   className="h-3.5 w-3.5"
@@ -294,7 +300,7 @@ function RowPanel({ visibleRows, onToggleRow, onToggleSection, customRowDefs, on
                   onClick={() => toggleCollapse(section.id)}
                   className="flex-1 flex items-center justify-between text-left"
                 >
-                  <label htmlFor={`sec-${section.id}`} className="text-xs font-semibold text-muted-foreground uppercase tracking-wide cursor-pointer">
+                  <label htmlFor={`${panelId}-sec-${section.id}`} className="text-xs font-semibold text-muted-foreground uppercase tracking-wide cursor-pointer">
                     {section.label}
                   </label>
                   <ChevronRight className={cn('h-3 w-3 text-muted-foreground transition-transform', !isCollapsed && 'rotate-90')} />
@@ -306,12 +312,12 @@ function RowPanel({ visibleRows, onToggleRow, onToggleSection, customRowDefs, on
                   {section.rows.map(row => (
                     <div key={row.id} className="flex items-center gap-1.5 py-0.5">
                       <Checkbox
-                        id={`row-${row.id}`}
+                        id={`${panelId}-row-${row.id}`}
                         checked={visibleRows.has(row.id)}
                         onCheckedChange={() => onToggleRow(row.id)}
                         className="h-3 w-3"
                       />
-                      <label htmlFor={`row-${row.id}`} className="text-xs text-muted-foreground cursor-pointer select-none">
+                      <label htmlFor={`${panelId}-row-${row.id}`} className="text-xs text-muted-foreground cursor-pointer select-none">
                         {row.label}
                       </label>
                     </div>
@@ -753,6 +759,8 @@ function EditableTable({ funds, onChange, onDelete, onAdd, onAIClick, visibleRow
 // ─── Main page ─────────────────────────────────────────────────────────────────
 
 export default function Compare() {
+  const { language } = useLanguage();
+  const copy = workspaceExperience[language];
   const { user } = useAuth();
   const qc = useQueryClient();
 
@@ -784,7 +792,7 @@ export default function Compare() {
     if (comparisons.length && !activeId) setActiveId(comparisons[0].id);
   }, [comparisons]);
 
-  const { data: dbFunds = [] } = useQuery({
+  const { data: dbFunds = EMPTY_FUNDS } = useQuery({
     queryKey: ['comparison-funds', activeId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -922,12 +930,9 @@ export default function Compare() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Jämför fonder & ETF:er</h1>
-          <p className="text-muted-foreground text-sm">Skapa grupper och redigera alla fonder direkt i tabellen</p>
-        </div>
+        <PageHeader eyebrow={copy.research} title={copy.compareTitle} description={copy.compareDescription} />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
           {comparisons.map(c => (
             <div key={c.id} className="relative group flex items-center">
               {renamingId === c.id ? (
@@ -948,13 +953,13 @@ export default function Compare() {
                 </button>
               )}
               {renamingId !== c.id && (
-                <div className="absolute -top-1 -right-1 hidden group-hover:flex gap-0.5">
-                  <button onClick={() => { setRenamingId(c.id); setRenameValue(c.name); }} className="rounded-full bg-background border h-4 w-4 flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm">
-                    <Pencil className="h-2.5 w-2.5" />
+                <div className="ml-1 flex gap-0.5">
+                  <button aria-label={copy.editGroup} onClick={() => { setRenamingId(c.id); setRenameValue(c.name); }} className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground">
+                    <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <button className="rounded-full bg-background border h-4 w-4 flex items-center justify-center text-muted-foreground hover:text-destructive shadow-sm"><X className="h-2.5 w-2.5" /></button>
+                      <button aria-label={copy.deleteGroup} className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
@@ -980,13 +985,13 @@ export default function Compare() {
             </form>
           ) : (
             <Button variant="outline" size="sm" className="rounded-full gap-1 h-8" onClick={() => setShowNewGroup(true)}>
-              <Plus className="h-3.5 w-3.5" /> Ny grupp
+              <Plus className="h-3.5 w-3.5" /> {copy.newGroup}
             </Button>
           )}
         </div>
 
         {activeComparison ? (
-          <div className="flex gap-4 items-start">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
             <div className="flex-1 min-w-0 space-y-3">
               <div className="flex justify-end">
                 <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => openAI()}>
@@ -1005,7 +1010,11 @@ export default function Compare() {
               />
             </div>
 
-            <div className="w-52 shrink-0 sticky top-6 self-start hidden lg:block">
+            <details className="w-full rounded-xl border bg-card p-4 lg:hidden">
+              <summary className="cursor-pointer text-sm font-medium">{copy.rowVisibility}</summary>
+              <div className="mt-4"><RowPanel visibleRows={visibleRows} onToggleRow={toggleRow} onToggleSection={toggleSection} customRowDefs={customRowDefs} onAddCustomRow={addCustomRow} onDeleteCustomRow={deleteCustomRow} /></div>
+            </details>
+            <div className="sticky top-6 hidden w-56 shrink-0 self-start lg:block">
               <RowPanel
                 visibleRows={visibleRows}
                 onToggleRow={toggleRow}
@@ -1017,9 +1026,10 @@ export default function Compare() {
             </div>
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed p-12 text-center">
-            <p className="text-muted-foreground">Skapa en jämförelsegrupp ovan för att komma igång.</p>
-            <p className="text-sm text-muted-foreground mt-1">T.ex. "Globalfonder", "Räntefonder", "Teknik-ETF:er"</p>
+          <div className="rounded-xl border bg-card px-6 py-16 text-center">
+            <p className="text-xl font-semibold tracking-tight">{copy.comparisonEmpty}</p>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">{copy.comparisonEmptyHelp}</p>
+            <Button className="mt-6" onClick={() => setShowNewGroup(true)}><Plus className="h-4 w-4" />{copy.newGroup}</Button>
           </div>
         )}
       </div>

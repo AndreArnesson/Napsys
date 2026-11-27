@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, Loader2, Newspaper, RefreshCw } from 'lucide-react';
+import { ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -23,6 +25,7 @@ export default function News() {
 function NewsContent({ userId }: { userId: string }) {
   const { language } = useLanguage();
   const texts = newsTranslations[language];
+  const copy = workspaceExperience[language];
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const companyId = params.get('company');
@@ -56,12 +59,10 @@ function NewsContent({ userId }: { userId: string }) {
     }) : texts.unknownDate;
   };
   return <MainLayout><div className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="space-y-2"><h1 className="flex items-center gap-2 text-3xl font-bold"><Newspaper className="h-7 w-7" />{texts.title}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">{texts.description}</p></div>
-      <Button variant="outline" onClick={refresh} disabled={companies.isFetching || feed.isFetching}><RefreshCw className="h-4 w-4" />{texts.refresh}</Button>
-    </div>
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <PageHeader eyebrow={copy.newsEyebrow} title={texts.title} description={texts.description} actions={
+      <Button variant="outline" onClick={refresh} disabled={companies.isFetching || feed.isFetching}><RefreshCw className={`h-4 w-4 ${companies.isFetching || feed.isFetching ? 'animate-spin' : ''}`} />{texts.refresh}</Button>
+    } />
+    <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-card p-4">
       <Tabs value={tab} onValueChange={value => changeParam('tab', value === 'x' ? 'x' : '')}>
         <TabsList><TabsTrigger value="news">{texts.articles}</TabsTrigger><TabsTrigger value="x">{texts.social}</TabsTrigger></TabsList>
       </Tabs>
@@ -99,12 +100,12 @@ function NewsContent({ userId }: { userId: string }) {
       </CardContent></Card>}
       {articles.map(item => {
         const url = safeAssistantUrl(item.url);
-        return <Card key={item.id}><CardContent className="space-y-3 p-5">
+        return <Card key={item.id} className="transition-colors hover:border-primary/25"><CardContent className="space-y-3 p-5 sm:p-6">
           <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
             <Link className="font-medium text-primary hover:underline" to={`/company/${item.company_id}?tab=assistant`}>{item.companies.name}</Link>
             <span>{item.source} · {item.published_at ? formatDate(item.published_at) : `${texts.fetched}: ${formatDate(item.fetched_at)}`}</span>
           </div>
-          <h2 className="text-lg font-semibold leading-snug">{url ? <a className="hover:underline" href={url} target="_blank" rel="noopener noreferrer">{item.title}</a> : item.title}</h2>
+          <h2 className="text-xl font-semibold leading-snug">{url ? <a className="hover:text-primary" href={url} target="_blank" rel="noopener noreferrer">{item.title}</a> : item.title}</h2>
           {item.summary && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{item.summary}</p>}
           {url && <a className="inline-flex items-center gap-1 text-sm text-primary hover:underline" href={url} target="_blank" rel="noopener noreferrer">{texts.original}<ExternalLink className="h-3 w-3" /></a>}
         </CardContent></Card>;

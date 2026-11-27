@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,7 +25,8 @@ type Improvement = {
 
 export default function Improvements() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const copy = workspaceExperience[language];
   const queryClient = useQueryClient();
 
   const [newTitle, setNewTitle] = useState('');
@@ -129,8 +132,8 @@ export default function Improvements() {
 
   return (
     <MainLayout>
-      <div className="space-y-6 max-w-2xl">
-        <h1 className="text-3xl font-bold">{t.improvements.title}</h1>
+      <div className="max-w-3xl space-y-6">
+        <PageHeader eyebrow={copy.workspace} title={t.improvements.title} description={copy.improvementsDescription} />
 
         {/* Add improvement */}
         <Card>
@@ -141,15 +144,16 @@ export default function Improvements() {
                 if (!newTitle.trim()) return;
                 addMutation.mutate(newTitle.trim());
               }}
-              className="flex items-center gap-2"
+              className="flex items-center gap-3"
             >
               <Input
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder={t.improvements.addPlaceholder}
+                aria-label={t.improvements.addPlaceholder}
                 className="flex-1"
               />
-              <Button type="submit" size="sm" className="gap-2" disabled={addMutation.isPending}>
+              <Button type="submit" size="sm" className="gap-2" disabled={addMutation.isPending || !newTitle.trim()}>
                 {addMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -192,6 +196,7 @@ export default function Improvements() {
                           variant="ghost"
                           size="sm"
                           onClick={() => setEditingId(null)}
+                          aria-label={t.common.cancel}
                         >
                           ✕
                         </Button>
@@ -199,6 +204,7 @@ export default function Improvements() {
                     ) : (
                       <div className="flex items-center gap-3">
                         <Checkbox
+                          aria-label={item.title}
                           checked={item.done}
                           onCheckedChange={(checked) =>
                             toggleMutation.mutate({ id: item.id, done: !!checked })
@@ -212,7 +218,8 @@ export default function Improvements() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+                          className="h-9 w-9 text-muted-foreground hover:text-foreground"
+                          aria-label={t.common.edit}
                           onClick={() => {
                             setEditingId(item.id);
                             setEditValue(item.title);
@@ -225,7 +232,8 @@ export default function Improvements() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                              className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                              aria-label={t.common.delete}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

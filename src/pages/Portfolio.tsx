@@ -4,20 +4,26 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
+import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Briefcase, ChevronRight, Trash2, Wallet, RefreshCw, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Navigate, Link, useNavigate } from 'react-router-dom';
+import { Navigate, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PortfolioOverview } from '@/components/portfolio/PortfolioOverview';
 import { EconomyOverview } from '@/components/economy/EconomyOverview';
 
 export default function Portfolio() {
   const { user, loading: authLoading } = useAuth();
   const { t, language } = useLanguage();
+  const copy = workspaceExperience[language];
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'portfolios' ? 'portfolios' : 'economy';
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showCreate, setShowCreate] = useState(false);
@@ -76,10 +82,10 @@ export default function Portfolio() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold">{t.portfolio.title}</h1>
+        <PageHeader eyebrow={copy.portfolio} title={t.portfolio.title} description={copy.portfolioDescription} />
 
-        <Tabs defaultValue="economy">
-          <TabsList>
+        <Tabs value={view} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); if (value === 'portfolios') next.set('view', value); else next.delete('view'); return next; })}>
+          <TabsList className="mb-4">
             <TabsTrigger value="economy">
               <Wallet className="h-4 w-4 mr-2" />
               {sv ? 'Ekonomisk översikt' : 'Economy Overview'}
@@ -101,7 +107,7 @@ export default function Portfolio() {
               )}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h2 className="text-xl font-bold">{sv ? 'Portföljer' : 'Portfolios'}</h2>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={() => navigate('/portfolio/update')}>
                     <RefreshCw className="h-4 w-4 mr-2" />
                     {sv ? 'Uppdatera portföljer' : 'Update portfolios'}
@@ -130,33 +136,25 @@ export default function Portfolio() {
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {portfolios.map((p) => (
-                    <Link key={p.id} to={`/portfolio/${p.id}`}>
-                    <Card className="cursor-pointer hover:border-primary transition-colors">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-lg">{p.name}</CardTitle>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              if (confirm(t.common.confirm + '?')) deletePortfolio.mutate(p.id);
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(p.created_at).toLocaleDateString('sv-SE')}
-                        </p>
-                      </CardContent>
+                    <Card key={p.id} className="group relative transition-colors hover:border-primary/40">
+                      <Link to={`/portfolio/${p.id}`} className="block rounded-xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <span className="mb-6 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Briefcase className="h-5 w-5" /></span>
+                        <h3 className="pr-8 text-lg font-semibold tracking-tight group-hover:text-primary">{p.name}</h3>
+                        <p className="mt-2 text-sm text-muted-foreground">{copy.created} {new Date(p.created_at).toLocaleDateString(language === 'sv' ? 'sv-SE' : 'en-GB')}</p>
+                        <span className="mt-5 flex items-center justify-between border-t pt-4 text-sm font-medium text-primary">{copy.openPortfolio}<ChevronRight className="h-4 w-4" /></span>
+                      </Link>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-4 top-4 h-9 w-9 text-muted-foreground hover:text-destructive"
+                        aria-label={`${t.common.delete} ${p.name}`}
+                        onClick={() => {
+                          if (confirm(t.common.confirm + '?')) deletePortfolio.mutate(p.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </Card>
-                    </Link>
                   ))}
                 </div>
               )}
@@ -166,15 +164,19 @@ export default function Portfolio() {
                   <DialogHeader>
                     <DialogTitle>{t.portfolio.createPortfolio}</DialogTitle>
                   </DialogHeader>
+                  <Label htmlFor="portfolio-name">{copy.portfolioName}</Label>
                   <Input
+                    id="portfolio-name"
+                    autoFocus
                     placeholder={t.portfolio.portfolioName}
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && newName.trim() && createPortfolio.mutate(newName.trim())}
+                    onKeyDown={(e) => e.key === 'Enter' && newName.trim() && !createPortfolio.isPending && createPortfolio.mutate(newName.trim())}
                   />
                   <DialogFooter>
                     <Button variant="outline" onClick={() => setShowCreate(false)}>{t.common.cancel}</Button>
-                    <Button onClick={() => newName.trim() && createPortfolio.mutate(newName.trim())} disabled={!newName.trim()}>
+                    <Button onClick={() => newName.trim() && createPortfolio.mutate(newName.trim())} disabled={!newName.trim() || createPortfolio.isPending}>
+                      {createPortfolio.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                       {t.common.save}
                     </Button>
                   </DialogFooter>

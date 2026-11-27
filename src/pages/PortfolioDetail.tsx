@@ -4,17 +4,20 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { SnapshotEditor } from '@/components/portfolio/SnapshotEditor';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 
 export default function PortfolioDetail() {
   const { id } = useParams<{ id: string }>();
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const copy = workspaceExperience[language];
   const navigate = useNavigate();
   const location = useLocation();
   const goBack = () => {
-    if (location.key === 'default') navigate('/portfolio');
+    if (location.key === 'default') navigate('/portfolio?view=portfolios');
     else navigate(-1);
   };
 
@@ -58,8 +61,8 @@ export default function PortfolioDetail() {
     return (
       <MainLayout>
         <div className="text-center py-20">
-          <p className="text-muted-foreground">Portfolio not found</p>
-          <Link to="/portfolio" className="text-primary hover:underline">{t.common.back}</Link>
+          <p className="text-muted-foreground">{copy.portfolioNotFound}</p>
+          <Link to="/portfolio?view=portfolios" className="text-primary hover:underline">{t.common.back}</Link>
         </div>
       </MainLayout>
     );
@@ -68,15 +71,15 @@ export default function PortfolioDetail() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-2">
+        <div>
           <button
             onClick={goBack}
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />{t.common.back}
           </button>
-          <h1 className="text-2xl font-bold">{portfolio.name}</h1>
         </div>
+        <PageHeader eyebrow={t.portfolio.title} title={portfolio.name} description={copy.portfolioDetailDescription} />
         <SnapshotEditor portfolioId={portfolio.id} portfolioName={portfolio.name} />
       </div>
     </MainLayout>

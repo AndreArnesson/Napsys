@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase's fluent query API is mocked with dynamic fixtures. */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { format, subDays } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -76,9 +76,8 @@ function configureSnapshotDate(snapshotDate: string) {
 }
 
 function getSummaryValue(label: string) {
-  const labelElement = screen.getByText(label);
-  const card = labelElement.closest('.rounded-lg');
-  return card?.querySelector('p.text-2xl')?.textContent ?? '';
+  const card = screen.getByRole('region', { name: label });
+  return within(card).getByText(/ kr$/).textContent ?? '';
 }
 
 describe('EconomyOverview workflows', () => {

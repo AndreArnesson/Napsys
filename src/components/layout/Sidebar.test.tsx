@@ -44,7 +44,7 @@ describe('Sidebar navigation', () => {
   it.each([
     ['Dashboard', '/'],
     ['Portfolio', '/portfolio'],
-    ['Jämför', '/compare'],
+    ['Compare', '/compare'],
     ['Improvements', '/improvements'],
     ['Settings', '/settings'],
     ['Stock companions', '/companions'],
@@ -56,10 +56,12 @@ describe('Sidebar navigation', () => {
 
   it.each([
     ['/', 'Dashboard'],
+    ['/company/123', 'Dashboard'],
+    ['/company/123/analysis/456', 'Dashboard'],
     ['/portfolio', 'Portfolio'],
     ['/portfolio/123', 'Portfolio'],
     ['/portfolio/update', 'Portfolio'],
-    ['/compare', 'Jämför'],
+    ['/compare', 'Compare'],
     ['/improvements', 'Improvements'],
     ['/settings', 'Settings'],
     ['/companions', 'Stock companions'],
@@ -67,6 +69,7 @@ describe('Sidebar navigation', () => {
   ])('marks the current section on %s', (path, label) => {
     renderSidebar(path);
     expect(screen.getByRole('link', { name: label })).toHaveClass('bg-sidebar-accent');
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
   });
 
   it('does not mark Dashboard active on another route', () => {

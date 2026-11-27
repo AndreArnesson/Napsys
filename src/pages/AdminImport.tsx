@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import * as XLSX from 'xlsx';
@@ -111,6 +115,8 @@ function parseSectionAsWorkbook(sectionRows: any[][], allSheetNames: string[]): 
 }
 
 export default function AdminImport() {
+  const { language } = useLanguage();
+  const copy = workspaceExperience[language];
   const [log, setLog] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -289,13 +295,14 @@ export default function AdminImport() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <Card className="max-w-4xl mx-auto">
+    <MainLayout><div className="max-w-4xl space-y-6">
+      <PageHeader eyebrow={copy.workspace} title={copy.importTitle} description={copy.importDescription} />
+      <Card>
         <CardHeader>
           <CardTitle>Admin Import - Servettkalkyler</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <Button onClick={previewStructure} disabled={loading} variant="outline">
               Preview Structure
             </Button>
@@ -311,6 +318,6 @@ export default function AdminImport() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </div></MainLayout>
   );
 }

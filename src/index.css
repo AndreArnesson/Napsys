@@ -2,147 +2,133 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Napsys Design System - Modern SaaS with Financial Focus */
-
 @layer base {
   :root {
-    --background: 0 0% 99%;
-    --foreground: 222 47% 11%;
-
+    color-scheme: light;
+    --background: 150 12% 97%;
+    --foreground: 160 19% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-
+    --card-foreground: 160 19% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-
-    --primary: 221 83% 53%;
+    --popover-foreground: 160 19% 14%;
+    --primary: 160 59% 29%;
     --primary-foreground: 0 0% 100%;
-
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 222 47% 11%;
-
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
-
-    --accent: 220 14% 96%;
-    --accent-foreground: 222 47% 11%;
-
-    --destructive: 0 72% 51%;
+    --secondary: 150 14% 94%;
+    --secondary-foreground: 160 20% 23%;
+    --muted: 150 12% 94%;
+    --muted-foreground: 155 7% 43%;
+    --accent: 153 28% 94%;
+    --accent-foreground: 160 59% 25%;
+    --destructive: 0 66% 46%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 221 83% 53%;
-
-    --radius: 0.5rem;
-
-    /* Napsys custom tokens */
-    --success: 142 76% 36%;
+    --border: 150 11% 88%;
+    --input: 150 11% 83%;
+    --ring: 160 59% 35%;
+    --radius: 0.75rem;
+    --success: 158 59% 30%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
+    --warning: 34 91% 43%;
     --warning-foreground: 0 0% 100%;
-    
-    /* MOS color scale */
-    --mos-undervalued: 142 76% 36%;
-    --mos-fair: 38 92% 50%;
-    --mos-overvalued: 0 72% 51%;
-
-    /* Rating colors */
-    --rating-buy: 142 76% 36%;
-    --rating-hold: 38 92% 50%;
-    --rating-sell: 0 72% 51%;
-
-    --sidebar-background: 0 0% 99%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 221 83% 53%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 14% 96%;
-    --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 221 83% 53%;
+    --mos-undervalued: 158 59% 30%;
+    --mos-fair: 34 91% 40%;
+    --mos-overvalued: 0 66% 46%;
+    --rating-buy: 158 59% 30%;
+    --rating-hold: 34 91% 40%;
+    --rating-sell: 0 66% 46%;
+    --sidebar-background: 162 31% 12%;
+    --sidebar-foreground: 150 15% 76%;
+    --sidebar-primary: 150 41% 79%;
+    --sidebar-primary-foreground: 162 31% 12%;
+    --sidebar-accent: 161 24% 22%;
+    --sidebar-accent-foreground: 148 46% 87%;
+    --sidebar-border: 162 18% 23%;
+    --sidebar-ring: 150 41% 79%;
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
-
-    --card: 222 47% 8%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222 47% 8%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 221 83% 53%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 221 83% 53%;
-
-    /* Napsys custom tokens - dark */
-    --success: 142 71% 45%;
-    --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
-    
-    /* MOS color scale - dark */
-    --mos-undervalued: 142 71% 45%;
-    --mos-fair: 38 92% 50%;
-    --mos-overvalued: 0 63% 51%;
-
-    /* Rating colors - dark */
-    --rating-buy: 142 71% 45%;
-    --rating-hold: 38 92% 50%;
-    --rating-sell: 0 63% 51%;
-
-    --sidebar-background: 222 47% 6%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 221 83% 53%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 33% 17%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217 33% 17%;
-    --sidebar-ring: 221 83% 53%;
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
+    color-scheme: dark;
+    --background: 163 18% 8%;
+    --foreground: 150 12% 92%;
+    --card: 163 15% 11%;
+    --card-foreground: 150 12% 92%;
+    --popover: 163 15% 12%;
+    --popover-foreground: 150 12% 92%;
+    --primary: 153 43% 64%;
+    --primary-foreground: 163 30% 10%;
+    --secondary: 160 13% 17%;
+    --secondary-foreground: 150 15% 89%;
+    --muted: 160 13% 16%;
+    --muted-foreground: 154 9% 63%;
+    --accent: 160 19% 19%;
+    --accent-foreground: 150 45% 78%;
+    --destructive: 0 65% 62%;
+    --destructive-foreground: 163 30% 10%;
+    --border: 160 11% 22%;
+    --input: 160 11% 29%;
+    --ring: 153 43% 64%;
+    --success: 153 48% 63%;
+    --success-foreground: 163 30% 10%;
+    --warning: 38 86% 64%;
+    --warning-foreground: 163 30% 10%;
+    --mos-undervalued: 153 48% 63%;
+    --mos-fair: 38 86% 64%;
+    --mos-overvalued: 0 65% 66%;
+    --rating-buy: 153 48% 63%;
+    --rating-hold: 38 86% 64%;
+    --rating-sell: 0 65% 66%;
+    --sidebar-background: 164 24% 7%;
+    --sidebar-foreground: 150 12% 72%;
+    --sidebar-primary: 150 41% 79%;
+    --sidebar-primary-foreground: 162 31% 12%;
+    --sidebar-accent: 161 24% 17%;
+    --sidebar-accent-foreground: 148 46% 87%;
+    --sidebar-border: 162 18% 18%;
+    --sidebar-ring: 150 41% 79%;
   }
 
+  * { @apply border-border; }
+  html { scroll-padding-top: 1.5rem; }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    overflow-x: hidden;
+    font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-size: 1rem;
+    line-height: 1.6;
     -webkit-tap-highlight-color: transparent;
-    touch-action: pan-y;
   }
+  h1, h2, h3, h4, h5, h6 { @apply font-semibold tracking-tight; }
+  ::selection { background: hsl(var(--primary) / 0.16); }
+  :focus-visible { outline-offset: 3px; }
+  input, textarea, select { font-variant-numeric: tabular-nums; }
+  button, a, input, textarea, select { touch-action: manipulation; }
+}
 
-  /* Smooth momentum scrolling on iOS for all scrollable areas */
-  * {
-    -webkit-overflow-scrolling: touch;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-semibold tracking-tight;
+@layer components {
+  .section-eyebrow { @apply text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground; }
+  .surface { @apply rounded-xl border border-border bg-card; }
+  .page-content { @apply space-y-7 md:space-y-8; }
+  .app-content { animation: page-enter 180ms ease-out; }
+  .skip-link {
+    @apply fixed left-4 top-4 z-[100] -translate-y-24 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground focus:translate-y-0;
   }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .text-balance { text-wrap: balance; }
+  .numeric { font-variant-numeric: tabular-nums; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

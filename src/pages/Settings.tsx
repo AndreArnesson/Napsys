@@ -4,6 +4,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
+import { useTheme } from 'next-themes';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +21,8 @@ const currencies = ['SEK', 'EUR', 'USD', 'GBP', 'NOK', 'DKK'];
 export default function Settings() {
   const { user } = useAuth();
   const { t, language, setLanguage } = useLanguage();
+  const copy = workspaceExperience[language];
+  const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
 
   const [displayName, setDisplayName] = useState('');
@@ -93,28 +98,30 @@ export default function Settings() {
 
   return (
     <MainLayout>
-      <div className="space-y-6 max-w-2xl">
-        <h1 className="text-3xl font-bold">{t.settings.title}</h1>
+      <div className="max-w-4xl space-y-6">
+        <PageHeader eyebrow={copy.account} title={t.settings.title} description={copy.settingsDescription} />
 
+        <div className="grid items-start gap-6 md:grid-cols-2">
         {/* Profile Settings */}
         <Card>
           <CardHeader>
             <CardTitle>{t.settings.profile}</CardTitle>
             <CardDescription>
-              Manage your account settings
+              {copy.profileDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>{t.auth.email}</Label>
-              <Input value={user?.email || ''} disabled />
+              <Label htmlFor="settings-email">{t.auth.email}</Label>
+              <Input id="settings-email" value={user?.email || ''} disabled />
             </div>
             <div className="space-y-2">
-              <Label>{t.settings.displayName}</Label>
+              <Label htmlFor="settings-name">{t.settings.displayName}</Label>
               <Input
+                id="settings-name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your name"
+                placeholder={copy.namePlaceholder}
               />
             </div>
           </CardContent>
@@ -124,12 +131,13 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <CardTitle>{t.settings.preferences}</CardTitle>
+            <CardDescription>{copy.preferencesDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>{t.settings.language}</Label>
+              <Label htmlFor="settings-language">{t.settings.language}</Label>
               <Select value={language} onValueChange={(v) => setLanguage(v as 'sv' | 'en')}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger id="settings-language" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -140,9 +148,9 @@ export default function Settings() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t.settings.currency}</Label>
+              <Label htmlFor="settings-currency">{t.settings.currency}</Label>
               <Select value={defaultCurrency} onValueChange={setDefaultCurrency}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger id="settings-currency" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -154,8 +162,20 @@ export default function Settings() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="settings-theme">{t.settings.theme}</Label>
+              <Select value={theme ?? 'system'} onValueChange={setTheme}>
+                <SelectTrigger id="settings-theme"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="light">{t.settings.light}</SelectItem>
+                  <SelectItem value="dark">{t.settings.dark}</SelectItem>
+                  <SelectItem value="system">{t.settings.system}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </CardContent>
         </Card>
+        </div>
 
         {/* Backup */}
         <Card>
@@ -167,7 +187,7 @@ export default function Settings() {
             <Button
               onClick={() => exportBackup.mutate()}
               disabled={exportBackup.isPending}
-              className="gap-2"
+              variant="outline" className="gap-2"
             >
               {exportBackup.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -185,7 +205,7 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        <Button
+        <div className="flex justify-end border-t pt-5"><Button
           onClick={() => updateProfile.mutate()}
           disabled={updateProfile.isPending}
           className="gap-2"
@@ -196,7 +216,7 @@ export default function Settings() {
             <Save className="h-4 w-4" />
           )}
           {t.settings.save}
-        </Button>
+        </Button></div>
       </div>
     </MainLayout>
   );

@@ -21,7 +21,7 @@ export default defineConfig(() => ({
         name: "Napsys",
         short_name: "Napsys",
         description: "Investment analysis tool",
-        theme_color: "#16a34a",
+        theme_color: "#153029",
         background_color: "#ffffff",
         display: "standalone",
         orientation: "portrait-primary",

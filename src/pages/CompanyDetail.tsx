@@ -10,6 +10,7 @@ import { ShareCompanyDialog } from '@/components/company/ShareCompanyDialog';
 import { CompanyAssistant } from '@/components/company/CompanyAssistant';
 import { BorsdataLink } from '@/components/company/BorsdataLink';
 import { companyAssistantTranslations } from '@/i18n/companyAssistant';
+import { researchExperience } from '@/i18n/researchExperience';
 import { MOSBadge } from '@/components/company/MOSBadge';
 import { AISummaryCard } from '@/components/company/AISummaryCard';
 import { RatingBadge } from '@/components/company/RatingBadge';
@@ -29,7 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ArrowLeft, Loader2, ChevronDown, Plus, Trash2, FileText, Settings2, Eye, EyeOff, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Loader2, ChevronDown, Plus, Trash2, FileText, Settings2, Eye, EyeOff, ExternalLink, Building2, LockKeyhole } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -43,23 +44,27 @@ import { Pencil } from 'lucide-react';
 import { createAnalysisWithSnapshot } from '@/lib/createAnalysis';
 
 function CompanyNameEditor({ name, onSave }: { name: string; onSave: (name: string) => void }) {
+  const { t, language } = useLanguage();
+  const copy = researchExperience[language];
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(name);
 
   if (editing) {
     return (
-      <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (editName.trim()) { onSave(editName.trim()); setEditing(false); } }}>
-        <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="text-2xl sm:text-3xl font-bold h-auto py-0 border-none shadow-none px-0 focus-visible:ring-0 flex-1 min-w-0" autoFocus />
-        <Button type="submit" variant="ghost" size="sm">OK</Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => { setEditName(name); setEditing(false); }}>✕</Button>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (editName.trim()) { onSave(editName.trim()); setEditing(false); } }}>
+        <Input aria-label={copy.companyName} value={editName} onChange={(e) => setEditName(e.target.value)} className="h-auto min-w-0 flex-1 py-1 text-2xl font-semibold sm:text-3xl" autoFocus />
+        <Button type="submit" variant="secondary" size="sm">{t.common.save}</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => { setEditName(name); setEditing(false); }}>{t.common.cancel}</Button>
       </form>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 group cursor-pointer" onClick={() => setEditing(true)}>
-      <h1 className="text-2xl sm:text-3xl font-bold">{name}</h1>
-      <Pencil className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+    <div className="group flex min-w-0 items-center gap-2">
+      <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{name}</h1>
+      <Button aria-label={copy.renameCompany} variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" onClick={() => setEditing(true)}>
+        <Pencil className="h-4 w-4" />
+      </Button>
     </div>
   );
 }
@@ -72,50 +77,53 @@ function AnalysisListItem({ analysis, companyId, locale, onDelete, onRename, rea
   onRename: (name: string) => void;
   readOnly?: boolean;
 }) {
+  const { t, language } = useLanguage();
+  const copy = researchExperience[language];
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState((analysis as any).name || '');
 
   return (
-    <Card className="hover:border-primary/20 transition-colors">
-      <CardContent className="py-4">
-        <div className="flex items-center justify-between">
-          <Link to={`/company/${companyId}/analysis/${analysis.id}`} className="flex items-center gap-3 flex-1 cursor-pointer">
-            <RatingBadge rating={analysis.rating as 'buy' | 'hold' | 'sell' | null} />
-            {!editing && (analysis as any).name && (
-              <span className="font-medium">{(analysis as any).name}</span>
-            )}
-            <MOSBadge value={analysis.margin_of_safety} size="sm" />
-            <span className="text-sm text-muted-foreground">
-              {format(new Date(analysis.created_at), 'yyyy-MM-dd', { locale })}
-            </span>
-            {analysis.is_draft && <span className="text-xs bg-muted px-2 py-0.5 rounded">Draft</span>}
+    <Card className="transition-colors hover:border-primary/30">
+      <CardContent className="py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to={`/company/${companyId}/analysis/${analysis.id}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary"><FileText className="h-5 w-5" /></span>
+            <div className="min-w-0 space-y-1.5">
+              {!editing && <span className="block truncate font-semibold">{analysis.name || copy.untitledAnalysis}</span>}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-sm text-muted-foreground">{format(new Date(analysis.created_at), 'yyyy-MM-dd', { locale })}</span>
+                <RatingBadge rating={analysis.rating as 'buy' | 'hold' | 'sell' | null} />
+                <MOSBadge value={analysis.margin_of_safety} size="sm" />
+                {analysis.is_draft && <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{copy.draft}</span>}
+              </div>
+            </div>
           </Link>
-          {!readOnly && <div className="flex items-center gap-1">
+          {!readOnly && <div className="flex min-w-0 flex-wrap items-center gap-1">
             {editing ? (
-              <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); onRename(editName); setEditing(false); }}>
-                <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-7 w-40 text-sm" autoFocus placeholder="Analysnamn..." />
-                <Button type="submit" variant="ghost" size="sm" className="h-7 px-2 text-xs">OK</Button>
-                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setEditing(false)}>✕</Button>
+              <form className="flex min-w-0 flex-1 flex-wrap items-center gap-1" onSubmit={(e) => { e.preventDefault(); onRename(editName); setEditing(false); }}>
+                <Input aria-label={copy.analysisName} value={editName} onChange={(e) => setEditName(e.target.value)} className="h-9 min-w-0 flex-[1_1_10rem] text-sm" autoFocus placeholder={copy.analysisNamePlaceholder} />
+                <Button type="submit" variant="ghost" size="sm">{t.common.save}</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>{t.common.cancel}</Button>
               </form>
             ) : (
-              <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={(e) => { e.stopPropagation(); setEditing(true); }}>
+              <Button aria-label={copy.renameAnalysis} variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={(e) => { e.stopPropagation(); setEditing(true); }}>
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
             )}
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={(e) => e.stopPropagation()}>
+                <Button aria-label={copy.deleteAnalysis} variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={(e) => e.stopPropagation()}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Ta bort analys?</AlertDialogTitle>
-                  <AlertDialogDescription>Analysen och all kopplad data tas bort permanent.</AlertDialogDescription>
+                  <AlertDialogTitle>{copy.deleteAnalysisQuestion}</AlertDialogTitle>
+                  <AlertDialogDescription>{copy.deleteAnalysisDescription}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Avbryt</AlertDialogCancel>
-                  <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={onDelete}>Ta bort</AlertDialogAction>
+                  <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+                  <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={onDelete}>{t.common.delete}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -142,15 +150,18 @@ export default function CompanyDetail() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { t, language } = useLanguage();
+  const copy = researchExperience[language];
   const queryClient = useQueryClient();
   const locale = language === 'sv' ? sv : enUS;
 
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
-  const defaultTab = searchParams.get('tab') || 'overview';
+  const [enteredWithoutHistory] = useState(location.key === 'default');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab') || 'overview';
+  const activeTab = ['overview', 'financials', 'balance-sheet', 'insiders', 'analysis', 'assistant'].includes(requestedTab) ? requestedTab : 'overview';
   const goBack = () => {
-    if (location.key === 'default') navigate('/');
+    if (enteredWithoutHistory) navigate('/');
     else navigate(-1);
   };
   // Insider trades from DB
@@ -561,7 +572,7 @@ export default function CompanyDetail() {
   }
 
   if (!company) {
-    return <MainLayout><div className="text-center py-20"><p className="text-muted-foreground">Company not found</p><Link to="/" className="text-primary hover:underline">{t.common.back}</Link></div></MainLayout>;
+    return <MainLayout><div className="rounded-2xl border bg-card px-6 py-20 text-center"><Building2 className="mx-auto mb-4 h-10 w-10 text-muted-foreground" /><h1 className="mb-4 text-xl">{copy.companyNotFound}</h1><Link to="/" className="text-primary hover:underline">{t.common.back}</Link></div></MainLayout>;
   }
 
   const formatCurrency = (value: number | null | undefined) => {
@@ -576,32 +587,78 @@ export default function CompanyDetail() {
 
   const hasIncomeData = incomeData && incomeData.length > 0;
   const hasBalanceData = balanceSheetData && balanceSheetData.length > 0;
+  const handleCreateAnalysis = async () => {
+    if (!user || !isOwner || creatingAnalysis) return;
+    setCreatingAnalysis(true);
+
+    // Keep the existing fresh-price and immutable snapshot creation workflow.
+    let freshPrice = company.current_price ?? null;
+    if (company.ticker) {
+      try {
+        const { data: priceData } = await supabase.functions.invoke('fetch-stock-price', {
+          body: { ticker: company.ticker, exchange: company.exchange || 'stockholm' },
+        });
+        if (priceData?.price) {
+          freshPrice = priceData.price;
+          await supabase.from('companies').update({ current_price: priceData.price }).eq('id', id);
+          queryClient.invalidateQueries({ queryKey: ['company', id] });
+        }
+      } catch { /* use existing price */ }
+    }
+
+    try {
+      const newAnalysisId = await createAnalysisWithSnapshot({
+        companyId: id!, userId: user.id, currentPrice: freshPrice,
+        sharesOutstanding: company.shares_outstanding ?? null,
+        reportingCurrency: company.reporting_currency ?? 'SEK',
+        tradingCurrency: company.trading_currency ?? company.reporting_currency ?? 'SEK',
+        companyType: (company as any).company_type ?? 'operating',
+      });
+      navigate(`/company/${id}/analysis/${newAnalysisId}`);
+    } catch (error) {
+      console.error('[Create analysis]', error);
+      toast.error(t.analysis.createFailed);
+    } finally {
+      setCreatingAnalysis(false);
+    }
+  };
 
   return (
     <MainLayout>
-      <div className="space-y-6">
+      <div className="space-y-7">
         {/* Header */}
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div className="space-y-2">
-            <button onClick={goBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
-              <ArrowLeft className="h-4 w-4" />{t.common.back}
-            </button>
-            {isOwner ? <CompanyNameEditor name={company.name} onSave={(newName) => updateCompany.mutate({ name: newName })} />
-              : <h1 className="text-2xl sm:text-3xl font-bold">{company.name}</h1>}
-            {!isOwner && <p className="text-sm text-muted-foreground">{t.sharing.sharedReadOnly}</p>}
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0 space-y-4">
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <button onClick={goBack} className="inline-flex items-center gap-1.5 rounded-md transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <ArrowLeft className="h-4 w-4" />{t.common.back}
+              </button>
+              <span aria-hidden="true" className="text-border">/</span>
+              <span>{copy.companyResearch}</span>
+            </div>
             <div className="flex items-center gap-4">
-              {company.ticker && <span className="text-lg font-mono text-muted-foreground">{company.ticker}</span>}
+              <span aria-hidden="true" className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-primary/5 text-xl font-semibold text-primary sm:flex">{company.name.slice(0, 2).toUpperCase()}</span>
+              <div className="min-w-0 space-y-1.5">
+                {isOwner ? <CompanyNameEditor name={company.name} onSave={(newName) => updateCompany.mutate({ name: newName })} />
+                  : <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{company.name}</h1>}
+                <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
+                  {company.ticker && <span className="font-mono font-medium">{company.ticker}</span>}
+                  {company.ticker && <span aria-hidden="true">·</span>}
+                  <span>{company.trading_currency || company.reporting_currency}</span>
+                  {!isOwner && <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5"><LockKeyhole className="h-3.5 w-3.5" />{t.sharing.sharedReadOnly}</span>}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
               {latestAnalysis && (
                 <Link
                   to={`/company/${id}/analysis/${latestAnalysis.id}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 text-sm rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  {(latestAnalysis as any).name || 'Senaste analys'}
+                  {(latestAnalysis as any).name || copy.latestAnalysis}
                 </Link>
               )}
-            </div>
-            <div className="flex items-center gap-4 flex-wrap">
               <RatingBadge rating={latestAnalysis?.rating as 'buy' | 'hold' | 'sell' | null} size="lg" />
               <MOSBadge value={latestAnalysis?.margin_of_safety} size="lg" />
               <div className="flex items-center gap-2">
@@ -618,21 +675,27 @@ export default function CompanyDetail() {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:pt-8">
             <ShareCompanyDialog companyId={id!} companyName={company.name} ownerId={company.user_id} />
             {isOwner && <FileImportDialog companyId={id!} onImportFinancials={handleImportFinancials} onImportInsiders={handleImportInsiders} />}
+            {isOwner && <Button disabled={creatingAnalysis} onClick={handleCreateAnalysis}>
+              {creatingAnalysis ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              {copy.newAnalysis}
+            </Button>}
           </div>
         </div>
 
-        <Tabs defaultValue={defaultTab} className="space-y-6">
-          <TabsList className="flex-wrap h-auto gap-1">
+        <Tabs value={activeTab} onValueChange={(tab) => setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set('tab', tab); return next; }, { replace: true })} className="space-y-6">
+          <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <TabsList aria-label={copy.companyNavigation} className="h-auto min-w-full justify-start gap-1 whitespace-nowrap rounded-none border-b border-border bg-transparent p-0 [&>button]:rounded-none [&>button]:border-b-2 [&>button]:border-transparent [&>button]:px-4 [&>button]:py-3.5 [&>button]:data-[state=active]:border-primary [&>button]:data-[state=active]:bg-transparent [&>button]:data-[state=active]:text-primary [&>button]:data-[state=active]:shadow-none">
             <TabsTrigger value="overview">{t.company.overview}</TabsTrigger>
             <TabsTrigger value="financials">{t.company.financials}</TabsTrigger>
             <TabsTrigger value="balance-sheet">{t.company.balanceSheet}</TabsTrigger>
             <TabsTrigger value="insiders">{t.company.insiders}</TabsTrigger>
-            <TabsTrigger value="analysis">{t.analysis.title}</TabsTrigger>
+            <TabsTrigger value="analysis">{t.analysis.title}{!!allAnalyses?.length && <span aria-hidden="true" className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums">{allAnalyses.length}</span>}</TabsTrigger>
             <TabsTrigger value="assistant">{companyAssistantTranslations[language].tab}</TabsTrigger>
           </TabsList>
+          </div>
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-6">
@@ -654,12 +717,12 @@ export default function CompanyDetail() {
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button variant="outline" size="sm" className="gap-2">
-                          <Settings2 className="h-4 w-4" />Sektioner
+                          <Settings2 className="h-4 w-4" />{copy.sections}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-64" align="end">
                         <div className="space-y-3">
-                          <p className="text-sm font-medium">Visa/dölj sektioner</p>
+                          <p className="text-sm font-medium">{copy.sectionsDescription}</p>
                           {Object.entries(sectionLabels).map(([key, label]) => (
                             <div key={key} className="flex items-center justify-between">
                               <Label className="text-sm">{label}</Label>
@@ -1004,54 +1067,11 @@ export default function CompanyDetail() {
 
           {/* Analysis Tab */}
           <TabsContent value="analysis" className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">{t.analysis.title}</h2>
-              {isOwner && <Button
-                className="gap-2"
-                disabled={creatingAnalysis}
-                onClick={async () => {
-                  if (!user) return;
-                  setCreatingAnalysis(true);
-
-                  // Fetch fresh stock price before creating analysis
-                  let freshPrice = company.current_price ?? null;
-                  if (company.ticker) {
-                    try {
-                      const { data: priceData } = await supabase.functions.invoke('fetch-stock-price', {
-                        body: { ticker: company.ticker, exchange: company.exchange || 'stockholm' },
-                      });
-                      if (priceData?.price) {
-                        freshPrice = priceData.price;
-                        // Update company price too
-                        await supabase.from('companies').update({ current_price: priceData.price }).eq('id', id);
-                        queryClient.invalidateQueries({ queryKey: ['company', id] });
-                      }
-                    } catch { /* use existing price */ }
-                  }
-
-                  try {
-                    const newAnalysisId = await createAnalysisWithSnapshot({
-                      companyId: id!, userId: user.id, currentPrice: freshPrice,
-                      sharesOutstanding: company.shares_outstanding ?? null,
-                      reportingCurrency: company.reporting_currency ?? 'SEK',
-                      tradingCurrency: company.trading_currency ?? company.reporting_currency ?? 'SEK',
-                      companyType: (company as any).company_type ?? 'operating',
-                    });
-                    navigate(`/company/${id}/analysis/${newAnalysisId}`);
-                  } catch (error) {
-                    console.error('[Create analysis]', error);
-                    toast.error(t.analysis.createFailed);
-                  } finally {
-                    setCreatingAnalysis(false);
-                  }
-                }}
-              >
-                {creatingAnalysis ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                Ny analys
-              </Button>}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1"><h2 className="text-xl font-semibold">{copy.analysisHistory}</h2><p className="text-sm text-muted-foreground">{copy.analysesDescription}</p></div>
             </div>
             {!allAnalyses?.length ? (
-              <Card><CardContent className="py-12 text-center"><p className="text-muted-foreground mb-4">{isOwner ? 'Inga analyser ännu. Klicka på "Ny analys" ovan.' : t.dashboard.noSharedCompanies}</p></CardContent></Card>
+              <Card><CardContent className="px-6 py-16 text-center"><div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/5 text-primary"><FileText className="h-6 w-6" /></div><h3 className="mb-2 text-lg font-semibold">{isOwner ? copy.noAnalyses : t.analysis.title}</h3><p className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground">{isOwner ? copy.noAnalysesDescription : copy.noSharedAnalyses}</p></CardContent></Card>
             ) : (
               <div className="space-y-3">
                 {allAnalyses.map((analysis) => (

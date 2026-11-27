@@ -10,31 +10,31 @@ import { CompanySearch } from '@/components/company/CompanySearch';
 import { WatchlistSection } from '@/components/watchlist/WatchlistSection';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Plus, Search, Building2, Loader2, Trash2, Pencil, ArrowUpDown, AlertTriangle, X, Clock } from 'lucide-react';
+import { Plus, Search, Building2, Loader2, Trash2, Pencil, ArrowUpDown, AlertTriangle, X, Clock, FileText, Users, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { CURRENCIES, EXCHANGES } from '@/lib/companyMarkets';
 import { borsdataCompanyFields } from '@/lib/borsdata';
 import { borsdataTranslations } from '@/i18n/borsdata';
+import { dashboardExperience } from '@/i18n/dashboardExperience';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type SortOption = 'latest_updated' | 'latest_analysis' | 'name_asc' | 'name_desc' | 'price_up' | 'price_down' | 'mos_high' | 'mos_low';
 type TypeFilter = 'all' | 'stock' | 'investment_company' | 'fund' | 'etf';
 
-const TYPE_FILTERS: { value: TypeFilter; label: string }[] = [
-  { value: 'all', label: 'Alla' },
-  { value: 'stock', label: 'Aktier' },
-  { value: 'investment_company', label: 'Investmentbolag' },
-  { value: 'fund', label: 'Fonder' },
-  { value: 'etf', label: 'ETF' },
-];
-
 export default function Dashboard() {
   const { user } = useAuth();
   const { t, language } = useLanguage();
+  const copy = dashboardExperience[language];
+  const typeFilters: { value: TypeFilter; label: string }[] = [
+    { value: 'all', label: copy.all }, { value: 'stock', label: copy.stocks },
+    { value: 'investment_company', label: copy.investmentCompanies },
+    { value: 'fund', label: copy.funds }, { value: 'etf', label: copy.etfs },
+  ];
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [newCompanyName, setNewCompanyName] = useState('');
@@ -50,7 +50,7 @@ export default function Dashboard() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
 
   // Fetch user's companies with their latest analysis
-  const { data: companies, isLoading: companiesLoading, refetch: refetchCompanies } = useQuery({
+  const { data: companies, isLoading: companiesLoading, isError: companiesError, refetch: refetchCompanies } = useQuery({
     queryKey: ['companies', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -78,7 +78,7 @@ export default function Dashboard() {
   });
 
   // Fetch companies shared with user
-  const { data: sharedCompanies, isLoading: sharedLoading } = useQuery({
+  const { data: sharedCompanies, isLoading: sharedLoading, isError: sharedError, refetch: refetchShared } = useQuery({
     queryKey: ['shared-companies', user?.id],
     queryFn: async () => {
       // RLS includes both individual grants and a companion sharing all analyses.
@@ -134,7 +134,7 @@ export default function Dashboard() {
       await supabase.from('price_fetch_errors').update({ resolved: true } as any).eq('id', id);
     }
     refetchErrors();
-    toast.success('Alla felnotiser markerade som lösta');
+    toast.success(copy.allResolved);
   };
 
   const marketFieldsValid = CURRENCIES.includes(newReportingCurrency) && CURRENCIES.includes(newTradingCurrency)
@@ -255,6 +255,8 @@ export default function Dashboard() {
     return matchesSearch && matchesType;
   };
 
+  const filtersActive = !!searchQuery.trim() || typeFilter !== 'all';
+  const resetFilters = () => { setSearchQuery(''); setTypeFilter('all'); };
   const filteredCompanies = sortCompanies(companies?.filter(matchesFilters) || []);
   const filteredShared = sortCompanies(sharedCompanies?.filter(matchesFilters) || []);
 
@@ -275,23 +277,22 @@ export default function Dashboard() {
 
   return (
     <MainLayout>
-      <div className="space-y-8">
+      <div className="space-y-8 md:space-y-10">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.dashboard.title}</h1>
-            <p className="text-muted-foreground">
-              {companies?.length || 0} {t.dashboard.myCompanies.toLowerCase()}
-            </p>
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-2xl space-y-3">
+            <p className="section-eyebrow">{copy.eyebrow}</p>
+            <h1 className="text-3xl font-semibold leading-tight tracking-[-0.04em] sm:text-4xl">{copy.title}</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{copy.description}</p>
           </div>
           <Dialog open={dialogOpen} onOpenChange={(open) => { if (!creating) setDialogOpen(open); }}>
             <DialogTrigger asChild>
-              <Button className="gap-2">
+              <Button className="shrink-0 gap-2 self-start xl:self-auto">
                 <Plus className="h-4 w-4" />
                 {t.dashboard.addCompany}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>{t.dashboard.addCompany}</DialogTitle>
                 <DialogDescription>
@@ -307,6 +308,7 @@ export default function Dashboard() {
                   setNewExchange(fields.exchange);
                 }} />
                 <p className="text-xs text-muted-foreground">{borsdataTranslations[language].checkMarket}</p>
+                <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
                 <div className="space-y-2">
                   <Label htmlFor="company-name">{t.company.name} *</Label>
                   <Input
@@ -327,6 +329,7 @@ export default function Dashboard() {
                     onChange={(e) => setNewCompanyTicker(e.target.value.toUpperCase())}
                     disabled={creating}
                   />
+                </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
@@ -367,57 +370,32 @@ export default function Dashboard() {
           </Dialog>
         </div>
 
-        {/* Search and Sort */}
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder={t.dashboard.searchPlaceholder}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-              <SelectTrigger className="w-full sm:w-[220px] gap-2">
-                <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="latest_updated">Senaste redigerade</SelectItem>
-                <SelectItem value="latest_analysis">Senaste analys</SelectItem>
-                <SelectItem value="name_asc">Namn A–Ö</SelectItem>
-                <SelectItem value="name_desc">Namn Ö–A</SelectItem>
-                <SelectItem value="price_up">Högst kursökning</SelectItem>
-                <SelectItem value="price_down">Störst kursnedgång</SelectItem>
-                <SelectItem value="mos_high">Högst MOS</SelectItem>
-                <SelectItem value="mos_low">Lägst MOS</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {TYPE_FILTERS.map((f) => (
-              <Button
-                key={f.value}
-                variant={typeFilter === f.value ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setTypeFilter(f.value)}
-                className="h-7 rounded-full px-3 text-xs"
-              >
-                {f.label}
-              </Button>
-            ))}
-          </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          {[
+            { label: copy.companies, value: companies?.length, icon: Building2, loading: companiesLoading, error: companiesError },
+            { label: copy.analyses, value: companies?.reduce((sum, company) => sum + (company.analyses?.length || 0), 0), icon: FileText, loading: companiesLoading, error: companiesError },
+            { label: copy.inProgress, value: unfinishedAnalyses.length, icon: Clock, loading: companiesLoading, error: companiesError },
+            { label: copy.shared, value: sharedCompanies?.length, icon: Users, loading: sharedLoading, error: sharedError },
+          ].map(({ label, value, icon: Icon, loading, error }) => (
+            <Card key={label} className="shadow-none">
+              <CardContent className="p-4 sm:p-5">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground sm:text-sm">{label}</span>
+                  <Icon className="h-4 w-4 shrink-0 text-primary/60" />
+                </div>
+                {loading ? <Skeleton className="h-8 w-12" /> : <p className="text-3xl font-semibold tracking-tight tabular-nums">{error ? '—' : value ?? 0}</p>}
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
         {/* Unfinished Analyses */}
         {unfinishedAnalyses.length > 0 && (
-          <div className="rounded-lg border bg-muted/40 p-3">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-foreground mb-2">
-              <Clock className="h-4 w-4 text-muted-foreground" />
-              Oavslutade analyser
-            </p>
+          <div className="rounded-xl border border-primary/15 bg-primary/[0.025] p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10"><Clock className="h-4 w-4 text-primary" /></div>
+              <div><h2 className="text-sm font-semibold">{copy.continueTitle}</h2><p className="mt-0.5 text-xs text-muted-foreground">{copy.continueDescription}</p></div>
+            </div>
             <div className="flex flex-wrap gap-2">
               {unfinishedAnalyses.map((item) => {
                 const daysAgo = Math.floor((Date.now() - new Date(item.createdAt).getTime()) / 86_400_000);
@@ -425,10 +403,10 @@ export default function Dashboard() {
                   <Link
                     key={item.analysisId}
                     to={`/company/${item.companyId}/analysis/${item.analysisId}`}
-                    className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1 text-sm hover:bg-accent transition-colors"
+                    className="inline-flex min-h-10 items-center gap-3 rounded-lg border bg-card px-3 py-2 text-sm font-medium transition-colors hover:border-primary/30 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {item.companyName}
-                    <span className="text-xs text-muted-foreground">{daysAgo === 0 ? 'idag' : `${daysAgo}d`}</span>
+                    <span className="text-xs font-normal text-muted-foreground">{daysAgo === 0 ? copy.today : `${daysAgo}${copy.daysAgo}`}</span>
                   </Link>
                 );
               })}
@@ -442,10 +420,10 @@ export default function Dashboard() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-destructive font-medium">
                 <AlertTriangle className="h-4 w-4" />
-                <span>Misslyckade kurshämtningar ({priceErrors.length})</span>
+                <span>{copy.priceErrors} ({priceErrors.length})</span>
               </div>
               <Button variant="ghost" size="sm" onClick={dismissAllErrors} className="text-xs text-muted-foreground">
-                Markera alla som lösta
+                {copy.resolveAll}
               </Button>
             </div>
             <div className="space-y-1">
@@ -455,7 +433,7 @@ export default function Dashboard() {
                     <span className="font-mono font-medium">{err.ticker}</span>
                     <span className="text-muted-foreground ml-2">{err.error_message}</span>
                   </span>
-                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => dismissError(err.id)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`${copy.resolve}: ${err.ticker}`} onClick={() => dismissError(err.id)}>
                     <X className="h-3 w-3" />
                   </Button>
                 </div>
@@ -465,28 +443,87 @@ export default function Dashboard() {
         )}
 
 
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">{t.dashboard.myCompanies}</h2>
-          {companiesLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        {/* Search and Sort */}
+        <div className="space-y-5 rounded-xl border bg-card p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <BookOpen className="h-5 w-5 text-primary" />
+            <div>
+              <h2 className="text-lg font-semibold">{copy.library}</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">{copy.libraryDescription}</p>
             </div>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={copy.search}
+                aria-label={copy.search}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="bg-background/50 pl-10 pr-10"
+              />
+              {searchQuery && <Button type="button" size="icon" variant="ghost" className="absolute right-1 top-1 h-8 w-8" aria-label={copy.resetFilters} onClick={() => setSearchQuery('')}><X className="h-4 w-4" /></Button>}
+            </div>
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+              <SelectTrigger className="w-full gap-2 sm:w-[220px]" aria-label={copy.sort}>
+                <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="latest_updated">{copy.latestUpdated}</SelectItem>
+                <SelectItem value="latest_analysis">{copy.latestAnalysis}</SelectItem>
+                <SelectItem value="name_asc">{copy.nameAsc}</SelectItem>
+                <SelectItem value="name_desc">{copy.nameDesc}</SelectItem>
+                <SelectItem value="price_up">{copy.priceUp}</SelectItem>
+                <SelectItem value="price_down">{copy.priceDown}</SelectItem>
+                <SelectItem value="mos_high">{copy.mosHigh}</SelectItem>
+                <SelectItem value="mos_low">{copy.mosLow}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {typeFilters.map((f) => (
+              <Button
+                key={f.value}
+                variant={typeFilter === f.value ? 'secondary' : 'ghost'}
+                size="sm"
+                onClick={() => setTypeFilter(f.value)}
+                aria-pressed={typeFilter === f.value}
+                className={`h-9 rounded-lg px-3 text-sm ${typeFilter === f.value ? 'bg-primary/10 text-primary hover:bg-primary/15' : 'text-muted-foreground'}`}
+              >
+                {f.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <section className="space-y-4" aria-labelledby="my-companies-heading">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="my-companies-heading" className="text-lg font-semibold">{t.dashboard.myCompanies} <span className="ml-1.5 rounded-md border bg-card px-2 py-0.5 align-middle text-xs font-medium text-muted-foreground">{companies?.length ?? '—'}</span></h2>
+            {filtersActive && <span className="text-xs text-muted-foreground" role="status">{filteredCompanies.length} {copy.results}</span>}
+          </div>
+          {companiesLoading ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={t.common.loading} aria-busy="true">
+              {[0, 1, 2].map(index => <Card key={index}><CardContent className="space-y-5 p-6"><Skeleton className="h-11 w-3/4" /><Skeleton className="h-8 w-1/2" /><Skeleton className="h-20 w-full" /></CardContent></Card>)}
+            </div>
+          ) : companiesError ? (
+            <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><AlertTriangle className="h-7 w-7 text-muted-foreground" /><h3 className="font-semibold">{copy.loadFailed}</h3><p className="text-sm text-muted-foreground">{copy.loadFailedDescription}</p><Button variant="outline" onClick={() => refetchCompanies()}>{copy.retry}</Button></CardContent></Card>
           ) : filteredCompanies.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="flex flex-col items-center justify-center py-12">
-                <Building2 className="h-12 w-12 text-muted-foreground/50" />
-                <CardTitle className="mt-4 text-lg">{t.dashboard.noCompanies}</CardTitle>
-                <CardDescription className="mt-1">
-                  {t.dashboard.noCompaniesDescription}
+            <Card className="border-dashed bg-card/60 shadow-none">
+              <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border bg-card">{filtersActive ? <Search className="h-6 w-6 text-primary/60" /> : <Building2 className="h-6 w-6 text-primary/60" />}</div>
+                <CardTitle className="mt-5 text-lg">{filtersActive ? copy.noMatches : t.dashboard.noCompanies}</CardTitle>
+                <CardDescription className="mt-2 max-w-sm leading-relaxed">
+                  {filtersActive ? copy.noMatchesDescription : t.dashboard.noCompaniesDescription}
                 </CardDescription>
-                <Button className="mt-4 gap-2" onClick={() => setDialogOpen(true)}>
-                  <Plus className="h-4 w-4" />
-                  {t.dashboard.addCompany}
+                <Button variant={filtersActive ? 'outline' : 'default'} className="mt-5 gap-2" onClick={filtersActive ? resetFilters : () => setDialogOpen(true)}>
+                  {!filtersActive && <Plus className="h-4 w-4" />}
+                  {filtersActive ? copy.resetFilters : t.dashboard.addCompany}
                 </Button>
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredCompanies.map((company) => {
                 const sortedAnalyses = [...(company.analyses || [])].sort(
                   (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -504,11 +541,11 @@ export default function Dashboard() {
                             await supabase.from('companies').update({ name: renameValue.trim() }).eq('id', company.id);
                             queryClient.invalidateQueries({ queryKey: ['companies'] });
                             setRenamingId(null);
-                            toast.success('Namn uppdaterat');
+                            toast.success(copy.renamed);
                           }} className="flex items-center gap-2">
-                            <Input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} autoFocus className="flex-1" />
+                            <Input aria-label={copy.rename} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} autoFocus className="flex-1" />
                             <Button type="submit" size="sm">OK</Button>
-                            <Button type="button" variant="ghost" size="sm" onClick={() => setRenamingId(null)}>✕</Button>
+                            <Button type="button" variant="ghost" size="icon" aria-label={t.common.cancel} onClick={() => setRenamingId(null)}><X className="h-4 w-4" /></Button>
                           </form>
                         </CardContent>
                       </Card>
@@ -529,7 +566,8 @@ export default function Dashboard() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="absolute top-2 right-10 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground h-7 w-7 z-10"
+                          className="absolute right-10 top-3 z-10 h-8 w-8 text-muted-foreground/60 transition-colors hover:text-foreground"
+                          aria-label={`${copy.rename}: ${company.name}`}
                           onClick={(e) => { e.preventDefault(); setRenamingId(company.id); setRenameValue(company.name); }}
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -539,7 +577,8 @@ export default function Dashboard() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive h-7 w-7 z-10"
+                              className="absolute right-2 top-3 z-10 h-8 w-8 text-muted-foreground/60 transition-colors hover:text-destructive"
+                              aria-label={`${copy.deleteCompany}: ${company.name}`}
                                type="button"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -547,11 +586,11 @@ export default function Dashboard() {
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Ta bort {company.name}?</AlertDialogTitle>
-                              <AlertDialogDescription>Bolaget och alla dess analyser, finansiell data och insynshandel tas bort permanent.</AlertDialogDescription>
+                              <AlertDialogTitle>{copy.deleteTitle} {company.name}?</AlertDialogTitle>
+                              <AlertDialogDescription>{copy.deleteDescription}</AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>Avbryt</AlertDialogCancel>
+                              <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
                               <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={async () => {
                                 // Delete all related data before company
                                 await supabase.from('report_documents').delete().eq('company_id', company.id);
@@ -566,8 +605,8 @@ export default function Dashboard() {
                                 await supabase.from('analyses').delete().eq('company_id', company.id);
                                 await supabase.from('companies').delete().eq('id', company.id);
                                 queryClient.invalidateQueries({ queryKey: ['companies'] });
-                                toast.success(`${company.name} borttagen`);
-                              }}>Ta bort</AlertDialogAction>
+                                toast.success(`${company.name} ${copy.deleted}`);
+                              }}>{t.common.delete}</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
@@ -580,29 +619,32 @@ export default function Dashboard() {
           )}
         </section>
 
-        {/* Watchlist */}
-        <WatchlistSection />
-
         {/* Shared With Me */}
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">{t.dashboard.sharedWithMe}</h2>
+        <section className="space-y-4" aria-labelledby="shared-companies-heading">
+          <div className="flex items-start justify-between gap-3">
+            <div><h2 id="shared-companies-heading" className="text-lg font-semibold">{t.dashboard.sharedWithMe} <span className="ml-1.5 rounded-md border bg-card px-2 py-0.5 align-middle text-xs font-medium text-muted-foreground">{sharedCompanies?.length ?? '—'}</span></h2><p className="mt-1 text-sm text-muted-foreground">{copy.sharedDescription}</p></div>
+            <Link to="/companions" className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-primary hover:bg-primary/5">{t.companions.title}</Link>
+          </div>
           {sharedLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
+          ) : sharedError ? (
+            <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><h3 className="font-semibold">{copy.loadFailed}</h3><Button variant="outline" onClick={() => refetchShared()}>{copy.retry}</Button></CardContent></Card>
           ) : filteredShared.length === 0 ? (
-            <Card className="border-dashed">
+            <Card className="border-dashed bg-card/60 shadow-none">
               <CardContent className="flex flex-col items-center justify-center py-8">
                 <CardTitle className="text-base text-muted-foreground">
-                  {t.dashboard.noSharedCompanies}
+                  {filtersActive ? copy.noMatches : t.dashboard.noSharedCompanies}
                 </CardTitle>
                 <CardDescription className="mt-1 text-center text-sm">
-                  {t.dashboard.noSharedCompaniesDescription}
+                  {filtersActive ? copy.noMatchesDescription : t.dashboard.noSharedCompaniesDescription}
                 </CardDescription>
+                {filtersActive && <Button variant="outline" size="sm" className="mt-4" onClick={resetFilters}>{copy.resetFilters}</Button>}
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredShared.map((company) => {
                 const sortedAnalyses = [...(company.analyses || [])].sort(
                   (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -628,6 +670,7 @@ export default function Dashboard() {
             </div>
           )}
         </section>
+        <WatchlistSection />
       </div>
     </MainLayout>
   );

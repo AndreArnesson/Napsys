@@ -4,6 +4,8 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +39,7 @@ export default function BulkPortfolioUpdate() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { language } = useLanguage();
+  const copy = workspaceExperience[language];
   const queryClient = useQueryClient();
   const sv = language === 'sv';
 
@@ -166,18 +169,19 @@ export default function BulkPortfolioUpdate() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/portfolio')} className="gap-1.5">
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/portfolio?view=portfolios')} className="gap-1.5">
             <ArrowLeft className="h-4 w-4" />
             {sv ? 'Tillbaka' : 'Back'}
           </Button>
-          <h1 className="text-2xl font-bold">{sv ? 'Uppdatera portföljer' : 'Update portfolios'}</h1>
         </div>
+        <PageHeader eyebrow={copy.portfolio} title={sv ? 'Uppdatera portföljer' : 'Update portfolios'} description={copy.updateDescription} />
 
         {/* Shared date */}
-        <div className="flex items-center gap-3 p-4 rounded-lg border bg-muted/30 flex-wrap">
-          <label className="text-sm font-medium shrink-0">{sv ? 'Datum:' : 'Date:'}</label>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-5">
+          <label htmlFor="portfolio-update-date" className="text-sm font-medium shrink-0">{sv ? 'Datum:' : 'Date:'}</label>
           <input
+            id="portfolio-update-date"
             type="date"
             value={updateDate}
             onChange={e => { setUpdateDate(e.target.value); setSaved({}); }}

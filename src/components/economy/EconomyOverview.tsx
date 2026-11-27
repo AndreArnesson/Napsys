@@ -297,7 +297,7 @@ export function EconomyOverview() {
 
           {/* Summary cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="border-primary/30 bg-primary/[0.03]">
+        <Card role="region" aria-label={sv ? 'Nettovärde' : 'Net Worth'} className="border-primary/30 bg-primary/[0.03]">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">{sv ? 'Nettovärde' : 'Net Worth'}</CardTitle>
           </CardHeader>
@@ -312,7 +312,7 @@ export function EconomyOverview() {
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card role="region" aria-label={matchedPortfolioValues.length > 0 ? (sv ? 'Tillgångar inkl. portföljer samma dag' : 'Assets incl. same-day portfolios') : (sv ? 'Tillgångar på konton' : 'Assets in accounts')}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">
               {matchedPortfolioValues.length > 0
@@ -324,7 +324,7 @@ export function EconomyOverview() {
             <p className="text-2xl font-bold text-primary">{formatNum(totalAssets)} kr</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card role="region" aria-label={sv ? 'Portföljvärde' : 'Portfolio Value'}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">{sv ? 'Portföljvärde' : 'Portfolio Value'}</CardTitle>
           </CardHeader>
@@ -341,7 +341,7 @@ export function EconomyOverview() {
             {!portfoliosLoading && portfolioValue > 0 && <p className="mt-1 text-xs text-muted-foreground">{sv ? 'Endast portföljer med samma datum räknas in i nettovärdet' : 'Only portfolios with the same date count toward net worth'}</p>}
           </CardContent>
         </Card>
-        <Card>
+        <Card role="region" aria-label={sv ? 'Totala skulder' : 'Total Debt'}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">{sv ? 'Totala skulder' : 'Total Debt'}</CardTitle>
           </CardHeader>
