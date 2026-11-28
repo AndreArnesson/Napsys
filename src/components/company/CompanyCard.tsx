@@ -128,7 +128,7 @@ export function CompanyCard({ company, analysis, priceChange, isShared, onlyImpo
               {company.current_price != null && <span className="ml-1.5 text-xs font-medium text-muted-foreground">{company.trading_currency || 'SEK'}</span>}
             </p>
           </div>
-          {analysis?.rating ? <RatingBadge rating={analysis.rating} /> : <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">{copy.notRated}</span>}
+          {analysis?.rating ? <RatingBadge rating={analysis.rating} /> : <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">{copy.noAnalysis}</span>}
         </div>
         {!analysis ? (
           <div className="flex min-h-20 flex-1 items-center gap-2 rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-sm text-muted-foreground">
