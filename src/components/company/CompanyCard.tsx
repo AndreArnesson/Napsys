@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { MOSBadge } from './MOSBadge';
 import { RatingBadge } from './RatingBadge';
 import { Badge } from '@/components/ui/badge';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { TrendingUp, TrendingDown, Minus, Calendar, FileDown, ChevronDown, ChevronUp, Users, ChartNoAxesCombined } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Calendar, FileDown, ChevronDown, ChevronUp, Users, ChartNoAxesCombined, Target } from 'lucide-react';
 import { dashboardExperience } from '@/i18n/dashboardExperience';
 import { formatDistanceToNow } from 'date-fns';
 import { sv, enUS } from 'date-fns/locale';
@@ -89,6 +88,7 @@ export function CompanyCard({ company, analysis, priceChange, isShared, onlyImpo
   // Primary MOS to show (the one saved as margin_of_safety, typically year+3)
   const primaryMOS = yearlyMOS.length > 0 ? yearlyMOS[yearlyMOS.length - 1] : null;
   const primaryCurrentPriceMOS = currentPriceMOS.length > 0 ? currentPriceMOS[currentPriceMOS.length - 1] : null;
+  const mosValue = primaryMOS?.mos ?? analysis?.margin_of_safety ?? null;
 
   const getMOSColor = (value: number) => {
     if (value >= 20) return 'text-success';
@@ -130,87 +130,79 @@ export function CompanyCard({ company, analysis, priceChange, isShared, onlyImpo
           </div>
           {analysis?.rating ? <RatingBadge rating={analysis.rating} /> : <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">{copy.noAnalysis}</span>}
         </div>
+        <div className="rounded-xl border border-primary/10 bg-gradient-to-r from-primary/[0.06] via-background to-muted/40 p-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Target className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-muted-foreground">{copy.marginOfSafety}</p>
+                <p className="truncate text-[11px] text-muted-foreground/80">
+                  {mosValue === null ? copy.mosUnavailable : primaryMOS?.year ?? copy.latestAnalysis}
+                </p>
+              </div>
+            </div>
+            <span className={`shrink-0 text-2xl font-semibold tracking-tight tabular-nums ${mosValue === null ? 'text-muted-foreground' : getMOSColor(mosValue)}`}>
+              {mosValue === null ? '—' : `${mosValue >= 0 ? '+' : ''}${mosValue.toFixed(1)}%`}
+            </span>
+          </div>
+
+          {primaryCurrentPriceMOS && Math.abs(primaryCurrentPriceMOS.mos - primaryMOS!.mos) > 0.5 && (
+            <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 text-xs">
+              <span className="text-muted-foreground">{copy.fromCurrentPrice}</span>
+              <span className={`font-semibold ${getMOSColor(primaryCurrentPriceMOS.mos)}`}>
+                {primaryCurrentPriceMOS.mos >= 0 ? '+' : ''}{primaryCurrentPriceMOS.mos.toFixed(1)}%
+              </span>
+            </div>
+          )}
+
+          {yearlyMOS.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-expanded={showDetails}
+                onClick={() => setShowDetails(!showDetails)}
+                className="relative z-10 mt-2 flex min-h-8 w-full items-center justify-center gap-1 border-t border-primary/10 pt-2 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {showDetails ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                {showDetails ? copy.hideYears : copy.allYears}
+              </button>
+              {showDetails && (
+                <div className="space-y-1 border-t border-border/50 pt-2">
+                  {yearlyMOS.map((ym) => {
+                    const cpMos = currentPriceMOS.find(c => c.year === ym.year);
+                    return (
+                      <div key={ym.year} className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">{ym.year}</span>
+                        <div className="flex items-center gap-2">
+                          <span className={`font-medium ${getMOSColor(ym.mos)}`}>
+                            {ym.mos >= 0 ? '+' : ''}{ym.mos.toFixed(1)}%
+                          </span>
+                          {cpMos && Math.abs(cpMos.mos - ym.mos) > 0.5 && (
+                            <span className={`${getMOSColor(cpMos.mos)} opacity-60`}>
+                              ({cpMos.mos >= 0 ? '+' : ''}{cpMos.mos.toFixed(1)}%)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
+                    {copy.currentPriceNote}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
         {!analysis ? (
           <div className="flex min-h-20 flex-1 items-center gap-2 rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-sm text-muted-foreground">
             <ChartNoAxesCombined className="h-4 w-4 shrink-0" />{copy.noAnalysis}
           </div>
         ) : (
           <>
-
-          {/* MOS from analysis price */}
-          {primaryMOS && (
-            <div className="space-y-2 rounded-lg border border-primary/10 bg-primary/[0.025] p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">
-                  {copy.marginOfSafety} <span className="text-xs">{primaryMOS.year}</span>
-                </span>
-                <span className={`text-xl font-semibold tabular-nums ${getMOSColor(primaryMOS.mos)}`}>
-                  {primaryMOS.mos >= 0 ? '+' : ''}{primaryMOS.mos.toFixed(0)}%
-                </span>
-              </div>
-
-              {/* MOS from today's price */}
-              {primaryCurrentPriceMOS && Math.abs(primaryCurrentPriceMOS.mos - primaryMOS.mos) > 0.5 && (
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">
-                    {copy.fromCurrentPrice}
-                  </span>
-                  <span className={`text-xs font-semibold ${getMOSColor(primaryCurrentPriceMOS.mos)}`}>
-                    {primaryCurrentPriceMOS.mos >= 0 ? '+' : ''}{primaryCurrentPriceMOS.mos.toFixed(0)}%
-                  </span>
-                </div>
-              )}
-
-              {/* Expandable details for other years */}
-              {yearlyMOS.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    aria-expanded={showDetails}
-                    onClick={() => setShowDetails(!showDetails)}
-                    className="relative z-10 flex min-h-8 w-full items-center justify-center gap-1 rounded-md border-t border-primary/10 pt-2 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {showDetails ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                    {showDetails ? copy.hideYears : copy.allYears}
-                  </button>
-                  {showDetails && (
-                    <div className="space-y-1 pt-1 border-t border-border/50">
-                      {yearlyMOS.map((ym) => {
-                        const cpMos = currentPriceMOS.find(c => c.year === ym.year);
-                        return (
-                          <div key={ym.year} className="flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">{ym.year}</span>
-                            <div className="flex items-center gap-2">
-                              <span className={`font-medium ${getMOSColor(ym.mos)}`}>
-                                {ym.mos >= 0 ? '+' : ''}{ym.mos.toFixed(0)}%
-                              </span>
-                              {cpMos && Math.abs(cpMos.mos - ym.mos) > 0.5 && (
-                                <span className={`${getMOSColor(cpMos.mos)} opacity-60`}>
-                                  ({cpMos.mos >= 0 ? '+' : ''}{cpMos.mos.toFixed(0)}%)
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                      <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
-                        {copy.currentPriceNote}
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Fallback: show simple MOS if no projections but has margin_of_safety */}
-          {!primaryMOS && analysis?.margin_of_safety !== null && analysis?.margin_of_safety !== undefined && (
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{copy.marginOfSafety}</span>
-              <MOSBadge value={analysis.margin_of_safety} size="sm" showLabel={true} />
-            </div>
-          )}
-
           {/* Price change since analysis */}
           {priceChange !== undefined && (
             <div className="flex items-center justify-between">
