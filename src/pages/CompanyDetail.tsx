@@ -674,6 +674,16 @@ export default function CompanyDetail() {
                 </a>
                 <BorsdataLink companyId={company.id} name={company.name} ticker={company.ticker} exchange={company.exchange} />
                 <a
+                  href={`https://www.glassdoor.com/Search/results.htm?keyword=${encodeURIComponent(company.name)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={companyLinksTranslations[language].glassdoorTitle}
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  {companyLinksTranslations[language].glassdoor}
+                </a>
+                <a
                   href={`https://x.com/search?q=${encodeURIComponent([company.name, company.ticker].filter(Boolean).join(' '))}&src=typed_query&f=live`}
                   target="_blank"
                   rel="noopener noreferrer"

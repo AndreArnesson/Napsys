@@ -118,6 +118,7 @@ interface SpreadsheetAnalysisProps {
   }[];
   projections: YearlyProjection[];
   onProjectionsChange: (projections: YearlyProjection[]) => void;
+  onCalculatedProjectionsChange?: (projections: YearlyProjection[]) => void;
   rating?: 'buy' | 'hold' | 'sell';
   onRatingChange?: (rating: 'buy' | 'hold' | 'sell') => void;
   notes?: string;
@@ -156,6 +157,7 @@ export function SpreadsheetAnalysis({
   historicalData = [],
   projections,
   onProjectionsChange,
+  onCalculatedProjectionsChange,
   rating,
   onRatingChange,
   notes,
@@ -628,7 +630,9 @@ export function SpreadsheetAnalysis({
 
       const estimatedPrice = epsForValuation * peToUse;
       const priceForCalc = price / priceFxRate; // Convert to reporting currency for ratio calculations
-      const mos = priceForCalc > 0 ? ((estimatedPrice - priceForCalc) / priceForCalc) * 100 : 0;
+      const mos = priceForCalc > 0 && Number.isFinite(estimatedPrice)
+        ? ((estimatedPrice - priceForCalc) / priceForCalc) * 100
+        : undefined;
 
       // EV = Market Cap + Net Debt (price converted to reporting currency, netDebt in same currency)
       const marketCap = (priceForCalc * sharesOutstanding) / 1_000_000;
@@ -761,6 +765,10 @@ export function SpreadsheetAnalysis({
     }
     return results;
   }, [projections, currentPrice, targetPE, columns, mode, historicalData, sharesOutstanding, qGrowthMode, quarterlyHistoricalData, netDebt, adjustments, priceFxRate]);
+
+  useEffect(() => {
+    onCalculatedProjectionsChange?.(calculatedProjections);
+  }, [calculatedProjections, onCalculatedProjectionsChange]);
 
   useEffect(() => {
     onValuationContext?.(analysisValuationSnapshot({

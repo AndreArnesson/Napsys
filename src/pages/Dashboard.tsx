@@ -218,7 +218,17 @@ export default function Dashboard() {
     const sorted = [...(company.analyses || [])].sort(
       (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
-    return sorted[0]?.margin_of_safety ?? null;
+    const projections = sorted[0]?.projections;
+    if (!Array.isArray(projections)) return null;
+    const currentYear = new Date().getFullYear();
+    for (const year of [currentYear, currentYear + 1]) {
+      const projection = projections.find((item: any) =>
+        (item?.quarter === undefined || item?.quarter === null) && item?.year === year &&
+        typeof item?.mos === 'number' && Number.isFinite(item.mos)
+      );
+      if (projection) return projection.mos;
+    }
+    return null;
   };
 
   const sortCompanies = (list: any[]) => {
@@ -555,10 +565,8 @@ export default function Dashboard() {
                           company={company}
                           analysis={latestAnalysis ? {
                             rating: latestAnalysis.rating as 'buy' | 'hold' | 'sell' | null,
-                            margin_of_safety: latestAnalysis.margin_of_safety,
                             created_at: latestAnalysis.created_at,
                             projections: latestAnalysis.projections as any[],
-                            analysis_price: latestAnalysis.current_price,
                           } : null}
                           priceChange={priceChangeSinceAnalysis}
                           onlyImported={company.analyses?.length > 0 && company.analyses.every((a: any) => a.imported)}
@@ -657,10 +665,8 @@ export default function Dashboard() {
                   company={company}
                   analysis={latestAnalysis ? {
                     rating: latestAnalysis.rating as 'buy' | 'hold' | 'sell' | null,
-                    margin_of_safety: latestAnalysis.margin_of_safety,
                     created_at: latestAnalysis.created_at,
                     projections: latestAnalysis.projections as any[],
-                    analysis_price: latestAnalysis.current_price,
                   } : null}
                   priceChange={priceChangeSinceAnalysis}
                   onlyImported={company.analyses?.length > 0 && company.analyses.every((a: any) => a.imported)}

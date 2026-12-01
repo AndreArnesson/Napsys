@@ -51,6 +51,7 @@ function AnalysisEditorContent() {
   const [rating, setRating] = useState<'buy' | 'hold' | 'sell' | undefined>();
   const [notes, setNotes] = useState('');
   const [projections, setProjections] = useState<YearlyProjection[]>([]);
+  const [calculatedProjections, setCalculatedProjections] = useState<YearlyProjection[]>([]);
   const [currentPrice, setCurrentPrice] = useState<string>('');
   const [sharesOutstanding, setSharesOutstanding] = useState<string>('');
   const [analysisName, setAnalysisName] = useState('');
@@ -87,6 +88,10 @@ function AnalysisEditorContent() {
     redoStackRef.current = []; // Clear redo on new change
     setProjections(newProjections);
   }, [projections]);
+
+  const handleCalculatedProjectionsChange = useCallback((rows: YearlyProjection[]) => {
+    setCalculatedProjections(rows);
+  }, []);
 
   // Ctrl+Z / Ctrl+Shift+Z handler
   useEffect(() => {
@@ -276,6 +281,7 @@ function AnalysisEditorContent() {
       }
       // Load persisted projections
       const savedProjections = (currentAnalysis as any).projections;
+      setCalculatedProjections([]);
       if (Array.isArray(savedProjections) && savedProjections.length > 0) {
         // Check if it's investment holdings data
         if (savedProjections[0]?.name !== undefined && savedProjections[0]?.id !== undefined) {
@@ -290,15 +296,26 @@ function AnalysisEditorContent() {
   }, [currentAnalysis, company, analysisId]);
 
   const currentMOS = useMemo(() => {
-    const year3Proj = projections.find(p => p.quarter === undefined && p.year === analysisPeriod(currentAnalysis?.created_at).year + 3);
+    const year3Proj = calculatedProjections.find(p => p.quarter === undefined && p.year === analysisPeriod(currentAnalysis?.created_at).year + 3);
     return year3Proj?.mos ?? currentAnalysis?.margin_of_safety ?? undefined;
-  }, [projections, currentAnalysis?.created_at, currentAnalysis?.margin_of_safety]);
+  }, [calculatedProjections, currentAnalysis?.created_at, currentAnalysis?.margin_of_safety]);
 
   const isInvestmentCompany = (analysisSections.company_type ?? (company as any)?.company_type) === 'investment_company';
   const reportingCurrency = analysisSections.reporting_currency ?? company?.reporting_currency ?? 'SEK';
   const tradingCurrency = analysisSections.trading_currency ?? company?.trading_currency ?? reportingCurrency;
   const comparisonCurrencyMatches = reportingCurrency === company?.reporting_currency;
-  const editableState = JSON.stringify([rating, notes, projections, currentPrice, sharesOutstanding, priceFxRate,
+  const projectionsWithValuations = projections.map(projection => {
+    const calculated = calculatedProjections.find(row => row.year === projection.year && (row.quarter ?? undefined) === (projection.quarter ?? undefined));
+    const base = { ...projection };
+    delete base.mos;
+    delete base.estimatedPrice;
+    return calculated && typeof calculated.mos === 'number' && Number.isFinite(calculated.mos) &&
+      typeof calculated.estimatedPrice === 'number' && Number.isFinite(calculated.estimatedPrice)
+      ? { ...base, mos: calculated.mos, estimatedPrice: calculated.estimatedPrice }
+      : base;
+  });
+  const savedProjections = isInvestmentCompany ? investmentHoldings : projectionsWithValuations;
+  const editableState = JSON.stringify([rating, notes, savedProjections, currentPrice, sharesOutstanding, priceFxRate,
     analysisName, analysisImages, employees, analysisSections, adjustments, investmentHoldings,
     navDiscount, napkinMode, napkinAssumptions, settings]);
   const cleanStateRef = useRef<string | null>(null);
@@ -313,7 +330,7 @@ function AnalysisEditorContent() {
           summary_comment: notes,
           margin_of_safety: currentMOS ?? null,
           is_draft: !rating,
-          projections: isInvestmentCompany ? investmentHoldings : projections,
+          projections: savedProjections,
           current_price: currentPrice ? parseFloat(currentPrice) : null,
           shares_outstanding: sharesOutstanding ? parseInt(sharesOutstanding) : null,
           price_fx_rate: parseFloat(priceFxRate) || 1,
@@ -338,7 +355,7 @@ function AnalysisEditorContent() {
         summary_comment: notes,
         margin_of_safety: currentMOS ?? null,
         is_draft: !rating,
-        projections: isInvestmentCompany ? investmentHoldings : projections,
+        projections: savedProjections,
         current_price: currentPrice ? parseFloat(currentPrice) : null,
         shares_outstanding: sharesOutstanding ? parseInt(sharesOutstanding) : null,
         price_fx_rate: parseFloat(priceFxRate) || 1,
@@ -354,6 +371,7 @@ function AnalysisEditorContent() {
     },
     onSuccess: (_data, submittedState) => {
       cleanStateRef.current = submittedState;
+      queryClient.invalidateQueries({ queryKey: ['companies'] });
       queryClient.invalidateQueries({ queryKey: ['all-analyses', id] });
       queryClient.invalidateQueries({ queryKey: ['analysis', analysisId] });
       setLastSaved(new Date());
@@ -960,6 +978,7 @@ function AnalysisEditorContent() {
                   }))}
                   projections={projections}
                   onProjectionsChange={handleProjectionsChange}
+                  onCalculatedProjectionsChange={handleCalculatedProjectionsChange}
                   rating={rating}
                   onRatingChange={setRating}
                   notes={notes}
@@ -1025,6 +1044,7 @@ function AnalysisEditorContent() {
                   }))}
                   projections={projections}
                   onProjectionsChange={handleProjectionsChange}
+                  onCalculatedProjectionsChange={handleCalculatedProjectionsChange}
                   rating={rating}
                   onRatingChange={setRating}
                   notes={notes}
