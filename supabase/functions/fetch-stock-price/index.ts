@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { selectQuote } from "./quote.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -98,8 +99,14 @@ serve(async (req) => {
     }
 
     const meta = result.meta;
-    const price = meta.regularMarketPrice;
-    const previousClose = meta.chartPreviousClose || meta.previousClose;
+    const quote = selectQuote(result);
+    if (!quote) {
+      return new Response(JSON.stringify({ error: "No recent price found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { price, previousClose, priceKind, asOf } = quote;
     const change = previousClose ? price - previousClose : 0;
     const changePercent = previousClose ? (change / previousClose) * 100 : 0;
 
@@ -111,6 +118,8 @@ serve(async (req) => {
       name: meta.shortName || meta.longName || symbol,
       symbol: meta.symbol,
       previousClose,
+      priceKind,
+      asOf: new Date(asOf * 1000).toISOString(),
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
