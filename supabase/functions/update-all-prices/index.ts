@@ -8,6 +8,7 @@ const corsHeaders = {
 
 const EXCHANGE_SUFFIXES: Record<string, string> = {
   stockholm: ".ST",
+  spotlight: ".ST",
   helsinki: ".HE",
   copenhagen: ".CO",
   oslo: ".OL",

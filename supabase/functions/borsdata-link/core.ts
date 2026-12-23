@@ -3,7 +3,19 @@ export interface BorsdataInstrument {
   ticker: string;
   country: string;
   urlName: string;
-  marketId: number;
+  marketId: number | null;
+}
+
+// Verified against Spotlight and the instrument's Börsdata issuer page:
+// https://borsdata.se/freetrailer/nyckeltal
+const freetrailer: BorsdataInstrument = {
+  name: 'Freetrailer Group A/S', ticker: 'FREETR', country: 'DNK', urlName: 'freetrailer', marketId: null,
+};
+const freetrailerQueries = new Set(['freetrailer', 'freetrailer group', 'freetrailer group a s',
+  'freetr', 'freetr st', 'dk0061026119']);
+
+export function isFreetrailer(instrument: Pick<BorsdataInstrument, 'ticker' | 'urlName'>) {
+  return instrument.ticker.toUpperCase() === 'FREETR' && instrument.urlName === 'freetrailer';
 }
 
 export interface CompanyIdentity {
@@ -49,6 +61,9 @@ function normalizeName(name: string) {
 }
 
 function expectedCountry(company: CompanyIdentity) {
+  // Spotlight is a trading venue, not the issuer's domicile. The quote suffix
+  // can also differ from domicile, e.g. FREETR.ST despite DKK trading.
+  if (company.exchange?.trim().toLowerCase() === 'spotlight') return undefined;
   const suffix = company.ticker?.trim().match(/\.([a-z]+)$/i)?.[1].toUpperCase();
   if (suffix && countrySuffixes[suffix]) return countrySuffixes[suffix];
   const exchange = company.exchange?.trim().toLowerCase() ?? '';
@@ -64,7 +79,7 @@ function expectedCountry(company: CompanyIdentity) {
   return undefined;
 }
 
-export function readInstruments(value: unknown): BorsdataInstrument[] {
+export function readInstruments(value: unknown, allowKnownFallback = false): BorsdataInstrument[] {
   if (!Array.isArray(value)) throw new BorsdataError('provider_unavailable', 503);
   return value.slice(0, 40).filter((item): item is BorsdataInstrument => {
     if (!item || typeof item !== 'object') return false;
@@ -73,7 +88,9 @@ export function readInstruments(value: unknown): BorsdataInstrument[] {
       && typeof row.ticker === 'string' && row.ticker.length <= 60
       && typeof row.country === 'string' && /^[A-Z]{3}$/.test(row.country)
       && typeof row.urlName === 'string' && /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,199}$/u.test(row.urlName)
-      && typeof row.marketId === 'number' && Number.isInteger(row.marketId);
+      && ((typeof row.marketId === 'number' && Number.isInteger(row.marketId)) ||
+        (allowKnownFallback && row.marketId === null && row.country === freetrailer.country
+          && row.name === freetrailer.name && row.ticker === freetrailer.ticker && row.urlName === freetrailer.urlName));
   }).map(({ name, ticker, country, urlName, marketId }) => ({ name, ticker, country, urlName, marketId }));
 }
 
@@ -102,6 +119,9 @@ export function createInstrumentSearch(fetcher: typeof fetch = fetch) {
   const cache = new Map<string, { expires: number; instruments: BorsdataInstrument[] }>();
   return async (term: string): Promise<BorsdataInstrument[]> => {
     const key = term.toLowerCase();
+    const knownQuery = freetrailerQueries.has(normalizeName(term));
+    const withFallback = (results: BorsdataInstrument[]) => knownQuery && !results.some(isFreetrailer)
+      ? [freetrailer, ...results].slice(0, 40) : results;
     const cached = cache.get(key);
     if (cached && cached.expires > Date.now()) return cached.instruments;
     const url = new URL('https://borsdata.se/api/terminal/instruments');
@@ -110,11 +130,15 @@ export function createInstrumentSearch(fetcher: typeof fetch = fetch) {
     try {
       const response = await fetcher(url, { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' }, redirect: 'error' });
       if (!response.ok) throw new BorsdataError('provider_unavailable', 503);
-      const instruments = readInstruments(await response.json());
+      const live = readInstruments(await response.json());
+      const instruments = withFallback(live);
       if (cache.size >= 200) cache.delete(cache.keys().next().value!);
-      cache.set(key, { expires: Date.now() + (instruments.length ? 24 * 60 * 60 * 1000 : 5 * 60 * 1000), instruments });
+      cache.set(key, { expires: Date.now() + (live.length && (!knownQuery || live.some(isFreetrailer)) ? 24 * 60 * 60 * 1000 : 5 * 60 * 1000), instruments });
       return instruments;
-    } catch { throw new BorsdataError('provider_unavailable', 503); }
+    } catch {
+      if (freetrailerQueries.has(normalizeName(term))) return [freetrailer];
+      throw new BorsdataError('provider_unavailable', 503);
+    }
   };
 }
 

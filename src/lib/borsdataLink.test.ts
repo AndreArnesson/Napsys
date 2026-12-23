@@ -128,3 +128,34 @@ describe('Börsdata link handler', () => {
     expect(await response.json()).toEqual({ code: 'provider_unavailable' });
   });
 });
+
+describe('Freetrailer on Spotlight', () => {
+  const spotlight = { name: 'Freetrailer Group A/S', ticker: 'FREETR', country: 'DNK', urlName: 'freetrailer', marketId: null };
+
+  it.each(['Freetrailer', 'Freetrailer Group A/S', 'FREETR', 'FREETR.ST', 'DK0061026119'])(
+    'returns the verified listing for %s when upstream has no results', async (query) => {
+      const search = createInstrumentSearch(vi.fn<typeof fetch>().mockResolvedValue(Response.json([])));
+      const response = await createBorsdataHandler({
+        search, authorizeSearch: async () => {}, loadCompany: async () => null,
+      })(request({ query }));
+      const { candidates } = await response.json();
+      expect(response.status).toBe(200);
+      expect(readInstruments(candidates, true)).toEqual([spotlight]);
+      expect(readInstruments(candidates)).toEqual([]);
+    },
+  );
+
+  it('uses the verified listing when the upstream endpoint fails without guessing other tickers', async () => {
+    const search = createInstrumentSearch(vi.fn<typeof fetch>().mockResolvedValue(new Response('', { status: 403 })));
+    expect(await search('FREETR')).toEqual([spotlight]);
+    await expect(search('FREETR.CO')).rejects.toMatchObject({ status: 503 });
+    expect(readInstruments([{ ...spotlight, urlName: 'unverified' }], true)).toEqual([]);
+  });
+
+  it('prefers the real instrument when present and matches Spotlight despite the provider quote suffix', async () => {
+    const live = { ...spotlight, marketId: 99 };
+    const search = createInstrumentSearch(vi.fn<typeof fetch>().mockResolvedValue(Response.json([live])));
+    expect(await search('FREETR')).toEqual([live]);
+    expect(matchInstrument({ name: spotlight.name, ticker: 'FREETR.ST', exchange: 'spotlight' }, [spotlight])).toEqual(spotlight);
+  });
+});

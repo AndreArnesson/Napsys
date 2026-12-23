@@ -2,6 +2,7 @@ export const CURRENCIES = ['SEK', 'EUR', 'USD', 'GBP', 'NOK', 'DKK', 'CHF', 'CAD
 
 export const EXCHANGES = [
   { value: 'stockholm', label: 'Stockholm (.ST)' },
+  { value: 'spotlight', label: 'Spotlight Stock Market' },
   { value: 'helsinki', label: 'Helsinki (.HE)' },
   { value: 'copenhagen', label: 'Köpenhamn (.CO)', englishLabel: 'Copenhagen (.CO)' },
   { value: 'oslo', label: 'Oslo (.OL)' },

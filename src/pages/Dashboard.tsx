@@ -316,6 +316,10 @@ export default function Dashboard() {
                   setNewCompanyName(fields.name);
                   setNewCompanyTicker(fields.ticker);
                   setNewExchange(fields.exchange);
+                  if (fields.currency) {
+                    setNewReportingCurrency(fields.currency);
+                    setNewTradingCurrency(fields.currency);
+                  }
                 }} />
                 <p className="text-xs text-muted-foreground">{borsdataTranslations[language].checkMarket}</p>
                 <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
