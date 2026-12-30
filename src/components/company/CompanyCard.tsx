@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { montroseCopy } from '@/i18n/montrose';
 import { RatingBadge } from './RatingBadge';
 import { Badge } from '@/components/ui/badge';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -30,9 +31,10 @@ interface CompanyCardProps {
   priceChange?: number;
   isShared?: boolean;
   onlyImported?: boolean;
+  portfolioWeight?: number;
 }
 
-export function CompanyCard({ company, analysis, priceChange, isShared, onlyImported }: CompanyCardProps) {
+export function CompanyCard({ company, analysis, priceChange, isShared, onlyImported, portfolioWeight }: CompanyCardProps) {
   const { t, language } = useLanguage();
   const copy = dashboardExperience[language];
 
@@ -92,6 +94,12 @@ export function CompanyCard({ company, analysis, priceChange, isShared, onlyImpo
             <p className="mt-1 text-xs font-medium tracking-wide text-muted-foreground">{company.ticker || '—'}</p>
           </div>
         </div>
+        {!isShared && portfolioWeight != null && (
+          <Badge variant="secondary" className="w-fit gap-2 bg-primary/10 text-primary">
+            {montroseCopy[language].badge}
+            <span className="tabular-nums">{portfolioWeight.toLocaleString(language, { style: 'percent', maximumFractionDigits: 2 })}</span>
+          </Badge>
+        )}
         {(onlyImported || isShared) && (
           <div className="flex flex-wrap gap-2 pt-2">
             {onlyImported && <Badge variant="secondary" className="gap-1 text-xs font-normal"><FileDown className="h-3 w-3" />{copy.imported}</Badge>}

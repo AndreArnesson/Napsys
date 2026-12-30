@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      montrose_snapshots: {
+        Row: { user_id: string; synced_at: string; snapshot_date: string; positions: import('../../../supabase/functions/montrose-sync/holdings').Holding[] }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      montrose_links: {
+        Row: { user_id: string; orderbook_id: number; company_id: string | null }
+        Insert: { user_id: string; orderbook_id: number; company_id: string | null }
+        Update: { company_id?: string | null }
+        Relationships: []
+      }
+      montrose_connections: {
+        Row: { user_id: string; status: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       company_ai_settings: {
         Row: { company_id: string; chat_enabled: boolean; news_enabled: boolean; feed_urls: string[]; last_news_checked_at: string | null; last_news_error: string | null; news_summary: string | null; news_paused_until: string | null; updated_at: string }
         Insert: { company_id: string; chat_enabled?: boolean; news_enabled?: boolean; feed_urls?: string[]; last_news_checked_at?: string | null; last_news_error?: string | null; news_summary?: string | null; news_paused_until?: string | null; updated_at?: string }

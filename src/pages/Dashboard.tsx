@@ -21,9 +21,12 @@ import { CURRENCIES, EXCHANGES } from '@/lib/companyMarkets';
 import { borsdataCompanyFields } from '@/lib/borsdata';
 import { borsdataTranslations } from '@/i18n/borsdata';
 import { dashboardExperience } from '@/i18n/dashboardExperience';
+import { useMontrose } from '@/hooks/useMontrose';
+import { montroseCopy } from '@/i18n/montrose';
 import { Skeleton } from '@/components/ui/skeleton';
 
-type SortOption = 'latest_updated' | 'latest_analysis' | 'name_asc' | 'name_desc' | 'price_up' | 'price_down' | 'mos_high' | 'mos_low';
+type Ownership = 'all' | 'owned' | 'unowned';
+type SortOption = 'weight' | 'latest_updated' | 'latest_analysis' | 'name_asc' | 'name_desc' | 'price_up' | 'price_down' | 'mos_high' | 'mos_low';
 type TypeFilter = 'all' | 'stock' | 'investment_company' | 'fund' | 'etf';
 
 export default function Dashboard() {
@@ -46,6 +49,10 @@ export default function Dashboard() {
   const [creating, setCreating] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const broker = montroseCopy[language];
+  const { data: holdings, isError: holdingsError } = useMontrose(user?.id);
+  const [ownership, setOwnership] = useState<Ownership>('all');
+  const ownershipFilter = holdings?.snapshot ? ownership : 'all';
   const [sortBy, setSortBy] = useState<SortOption>('latest_analysis');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
 
@@ -60,6 +67,7 @@ export default function Dashboard() {
           analyses (
             id,
             rating,
+            is_draft,
             margin_of_safety,
             updated_at,
             created_at,
@@ -234,6 +242,8 @@ export default function Dashboard() {
   const sortCompanies = (list: any[]) => {
     return [...list].sort((a, b) => {
       switch (sortBy) {
+        case 'weight':
+          return (holdings?.weights.get(b.id) ?? -1) - (holdings?.weights.get(a.id) ?? -1);
         case 'latest_updated':
           return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
         case 'latest_analysis':
@@ -265,20 +275,22 @@ export default function Dashboard() {
     return matchesSearch && matchesType;
   };
 
-  const filtersActive = !!searchQuery.trim() || typeFilter !== 'all';
-  const resetFilters = () => { setSearchQuery(''); setTypeFilter('all'); };
-  const filteredCompanies = sortCompanies(companies?.filter(matchesFilters) || []);
+  const filtersActive = !!searchQuery.trim() || typeFilter !== 'all' || ownershipFilter !== 'all';
+  const resetFilters = () => { setSearchQuery(''); setTypeFilter('all'); setOwnership('all'); };
+  const filteredCompanies = sortCompanies(companies?.filter(company => {
+    if (!matchesFilters(company)) return false;
+    return ownershipFilter === 'all' || holdings?.weights.has(company.id) === (ownershipFilter === 'owned');
+  }) || []);
   const filteredShared = sortCompanies(sharedCompanies?.filter(matchesFilters) || []);
 
   const unfinishedAnalyses = useMemo(() => {
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
     const result: { companyId: string; companyName: string; analysisId: string; createdAt: string }[] = [];
     for (const company of companies || []) {
-      for (const analysis of company.analyses || []) {
-        if (!analysis.rating && new Date(analysis.created_at) >= oneMonthAgo) {
-          result.push({ companyId: company.id, companyName: company.name, analysisId: analysis.id, createdAt: analysis.created_at });
-        }
+      const latestAnalysis = [...(company.analyses || [])].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )[0];
+      if (latestAnalysis?.is_draft) {
+        result.push({ companyId: company.id, companyName: company.name, analysisId: latestAnalysis.id, createdAt: latestAnalysis.created_at });
       }
     }
     return result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -484,6 +496,7 @@ export default function Dashboard() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                {holdings?.snapshot && <SelectItem value="weight">{broker.sort}</SelectItem>}
                 <SelectItem value="latest_updated">{copy.latestUpdated}</SelectItem>
                 <SelectItem value="latest_analysis">{copy.latestAnalysis}</SelectItem>
                 <SelectItem value="name_asc">{copy.nameAsc}</SelectItem>
@@ -509,6 +522,18 @@ export default function Dashboard() {
               </Button>
             ))}
           </div>
+          {holdingsError && <p role="alert" className="text-sm text-destructive">{broker.load}</p>}
+          {holdings?.snapshot && (
+            <div className="flex flex-wrap items-center gap-2 border-t pt-4" role="group" aria-label={broker.ownership}>
+              {(['all', 'owned', 'unowned'] as const).map(value => (
+                <Button key={value} size="sm" variant={ownership === value ? 'secondary' : 'ghost'}
+                  aria-pressed={ownership === value} onClick={() => setOwnership(value)}>{broker[value]}</Button>
+              ))}
+              <Link to="/portfolio?view=portfolios" className="text-xs text-muted-foreground hover:underline sm:ml-auto">
+                Montrose · {holdings.snapshot.snapshot_date} · {holdings.unmatched ? holdings.unmatched + ' ' + broker.unmatched : broker.link}
+              </Link>
+            </div>
+          )}
         </div>
 
         <section className="space-y-4" aria-labelledby="my-companies-heading">
@@ -567,6 +592,7 @@ export default function Dashboard() {
                       <>
                         <CompanyCard
                           company={company}
+                          portfolioWeight={holdings?.weights.get(company.id)}
                           analysis={latestAnalysis ? {
                             rating: latestAnalysis.rating as 'buy' | 'hold' | 'sell' | null,
                             created_at: latestAnalysis.created_at,
@@ -632,7 +658,7 @@ export default function Dashboard() {
         </section>
 
         {/* Shared With Me */}
-        <section className="space-y-4" aria-labelledby="shared-companies-heading">
+        {ownershipFilter === 'all' && <section className="space-y-4" aria-labelledby="shared-companies-heading">
           <div className="flex items-start justify-between gap-3">
             <div><h2 id="shared-companies-heading" className="text-lg font-semibold">{t.dashboard.sharedWithMe} <span className="ml-1.5 rounded-md border bg-card px-2 py-0.5 align-middle text-xs font-medium text-muted-foreground">{sharedCompanies?.length ?? '—'}</span></h2><p className="mt-1 text-sm text-muted-foreground">{copy.sharedDescription}</p></div>
             <Link to="/companions" className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-primary hover:bg-primary/5">{t.companions.title}</Link>
@@ -679,7 +705,7 @@ export default function Dashboard() {
               )})}
             </div>
           )}
-        </section>
+        </section>}
         <WatchlistSection />
       </div>
     </MainLayout>

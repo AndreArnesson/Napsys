@@ -14,6 +14,9 @@ verify_jwt = true
 [functions.ai-summary]
 verify_jwt = false
 
+[functions.montrose-sync]
+verify_jwt = true
+
 [functions.fetch-stock-price]
 verify_jwt = false
 

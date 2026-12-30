@@ -167,3 +167,34 @@ describe('creating a company with explicit market settings', () => {
     expect(form.getByRole('combobox', { name: /^Börs/ })).toHaveAttribute('aria-required', 'true');
   });
 });
+
+describe('unfinished analyses', () => {
+  it('reminds the owner of the latest draft for each company regardless of age', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const analysis = (id: string, created_at: string, is_draft: boolean, rating: string | null = null) =>
+      ({ id, created_at, updated_at: created_at, is_draft, rating });
+    const company = (id: string, name: string, analyses: ReturnType<typeof analysis>[]) =>
+      ({ id, name, ticker: null, current_price: null, updated_at: '2021-01-01T00:00:00Z', analyses });
+    client.setQueryData(['companies', 'owner'], [
+      company('draft', 'Draft company', [
+        analysis('older-draft', '2020-01-01T00:00:00Z', true),
+        analysis('latest-draft', '2021-01-01T00:00:00Z', true),
+      ]),
+      company('completed', 'Completed company', [
+        analysis('prior-draft', '2020-01-01T00:00:00Z', true),
+        analysis('latest-completed', '2021-01-01T00:00:00Z', false, 'buy'),
+      ]),
+      company('imported', 'Unrated completed company', [
+        analysis('unrated-completed', '2021-01-01T00:00:00Z', false),
+      ]),
+      company('empty', 'Company without analyses', []),
+    ]);
+    render(<QueryClientProvider client={client}><LanguageProvider defaultLanguage="en">
+      <MemoryRouter><Dashboard /></MemoryRouter>
+    </LanguageProvider></QueryClientProvider>);
+
+    expect(screen.getByRole('heading', { name: 'Unfinished analyses' })).toBeInTheDocument();
+    const reminders = screen.getAllByRole('link').filter(link => link.getAttribute('href')?.includes('/analysis/'));
+    expect(reminders.map(link => link.getAttribute('href'))).toEqual(['/company/draft/analysis/latest-draft']);
+  });
+});

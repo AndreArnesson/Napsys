@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Briefcase, ChevronRight, Trash2, Wallet, RefreshCw, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navigate, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { MontrosePanel } from '@/components/portfolio/MontrosePanel';
 import { PortfolioOverview } from '@/components/portfolio/PortfolioOverview';
 import { EconomyOverview } from '@/components/economy/EconomyOverview';
 
@@ -102,6 +103,7 @@ export default function Portfolio() {
 
           <TabsContent value="portfolios">
             <div className="space-y-6">
+              <MontrosePanel key={user.id} userId={user.id} />
               {portfolios && portfolios.length > 0 && (
                 <PortfolioOverview portfolios={portfolios.map(p => ({ id: p.id, name: p.name }))} />
               )}
