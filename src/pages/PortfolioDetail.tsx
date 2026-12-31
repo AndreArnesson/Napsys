@@ -17,7 +17,7 @@ export default function PortfolioDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const goBack = () => {
-    if (location.key === 'default') navigate('/portfolio?view=portfolios');
+    if (location.key === 'default') navigate('/portfolio?view=manual');
     else navigate(-1);
   };
 
@@ -62,7 +62,7 @@ export default function PortfolioDetail() {
       <MainLayout>
         <div className="text-center py-20">
           <p className="text-muted-foreground">{copy.portfolioNotFound}</p>
-          <Link to="/portfolio?view=portfolios" className="text-primary hover:underline">{t.common.back}</Link>
+          <Link to="/portfolio?view=manual" className="text-primary hover:underline">{t.common.back}</Link>
         </div>
       </MainLayout>
     );

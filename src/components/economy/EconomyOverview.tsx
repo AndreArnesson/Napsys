@@ -37,14 +37,14 @@ const CATEGORIES = [
 
 const PIE_COLORS = ['hsl(210, 70%, 50%)', 'hsl(150, 60%, 45%)', 'hsl(0, 70%, 55%)', 'hsl(40, 80%, 50%)', 'hsl(270, 50%, 55%)', 'hsl(180, 50%, 45%)'];
 
-export function EconomyOverview() {
+export function EconomyOverview({ accountsOnly = false }: { accountsOnly?: boolean }) {
   const { user } = useAuth();
   const { language } = useLanguage();
   const queryClient = useQueryClient();
   const [showAdd, setShowAdd] = useState<string | false>(false);
   const [showBalanceUpdate, setShowBalanceUpdate] = useState(false);
   const [balanceDraft, setBalanceDraft] = useState<BalanceDraftRow[]>([]);
-  const [activeView, setActiveView] = useState('overview');
+  const [activeView, setActiveView] = useState(accountsOnly ? 'entries' : 'overview');
   const [newEntry, setNewEntry] = useState({ label: '', category: 'bank_account', amount: '', notes: '', entry_date: format(new Date(), 'yyyy-MM-dd') });
   const draftIdSequence = useRef(0);
   const nextDraftId = () => `balance-draft-${draftIdSequence.current++}`;
@@ -63,7 +63,7 @@ export function EconomyOverview() {
     return next;
   });
 
-  const { data: entries = [], isLoading } = useQuery({
+  const { data: rawEntries = [], isLoading } = useQuery({
     queryKey: ['economy_entries'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -76,6 +76,9 @@ export function EconomyOverview() {
     },
     enabled: !!user,
   });
+
+  const otherEntries = rawEntries.filter(entry => entry.label.trim().toLowerCase() !== 'montrose');
+  const entries = accountsOnly ? otherEntries : rawEntries;
 
   const { data: portfolioValues = [], isLoading: portfoliosLoading } = useQuery({
     queryKey: ['economy_portfolio_values', user?.id],
@@ -197,7 +200,7 @@ export function EconomyOverview() {
   });
 
   const startBalanceUpdate = () => {
-    const latestBalances = getLatestBalances(entries, today);
+    const latestBalances = getLatestBalances(otherEntries, today);
     setBalanceDraft(latestBalances.length > 0
       ? latestBalances.map(entry => ({
         draftId: nextDraftId(),
@@ -274,7 +277,7 @@ export function EconomyOverview() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">{sv ? 'Min ekonomi' : 'My Economy'}</h2>
+        <h2 className="text-xl font-bold">{accountsOnly ? (sv ? 'Övriga konton' : 'Other accounts') : (sv ? 'Min ekonomi' : 'My Economy')}</h2>
         <Button onClick={() => { setActiveView('entries'); startBalanceUpdate(); }} disabled={isLoading}>
           <Plus className="h-4 w-4 mr-2" />
           {sv ? 'Ny uppdatering' : 'New update'}
@@ -282,11 +285,11 @@ export function EconomyOverview() {
       </div>
 
       <Tabs value={activeView} onValueChange={setActiveView} className="space-y-5">
-        <TabsList className="grid w-full grid-cols-3 md:w-[480px]">
+        {!accountsOnly && <TabsList className="grid w-full grid-cols-3 md:w-[480px]">
           <TabsTrigger value="overview">{sv ? 'Översikt' : 'Overview'}</TabsTrigger>
           <TabsTrigger value="entries">{sv ? 'Poster' : 'Entries'}</TabsTrigger>
           <TabsTrigger value="history">{sv ? 'Historik' : 'History'}</TabsTrigger>
-        </TabsList>
+        </TabsList>}
 
         <TabsContent value="overview" className="mt-0 space-y-5">
           <div className="text-sm text-muted-foreground">
@@ -402,14 +405,14 @@ export function EconomyOverview() {
         </TabsContent>
 
         <TabsContent value="entries" className="mt-0">
-      <div className="mb-4 rounded-lg border bg-muted/30 p-4">
+      {!accountsOnly && <div className="mb-4 rounded-lg border bg-muted/30 p-4">
         <p className="font-medium">{sv ? 'Steg 1 · Registrera dina saldon' : 'Step 1 · Enter your balances'}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {sv
             ? 'Klicka på ”Ny uppdatering” för att få dina senaste värden ifyllda. Ändra bara beloppen som har ändrats. Ange hela saldot hos varje bank eller mäklare; portföljerna visas separat och läggs inte till igen.'
             : 'Click “New update” to prefill your latest balances. Change only the amounts that have changed. Enter the full balance at each bank or broker; portfolios are shown separately and are not added again.'}
         </p>
-      </div>
+      </div>}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
@@ -424,7 +427,7 @@ export function EconomyOverview() {
             <p className="text-muted-foreground text-center py-8">{sv ? 'Inga poster ännu. Lägg till dina konton, sparande och skulder.' : 'No entries yet. Add your accounts, savings and debts.'}</p>
           ) : (
             CATEGORIES.map(cat => {
-              const catEntries = entries.filter(e => e.category === cat.value);
+              const catEntries = (accountsOnly ? latestEntries : entries).filter(e => e.category === cat.value);
               const subtotal = latestEntries
                 .filter(e => e.category === cat.value)
                 .reduce((s, e) => s + (cat.value === 'debt' ? Math.abs(Number(e.amount)) : Number(e.amount)), 0);

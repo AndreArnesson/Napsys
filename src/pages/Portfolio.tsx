@@ -1,18 +1,17 @@
+import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Briefcase, ChevronRight, Trash2, Wallet, RefreshCw, Loader2 } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, Trash2, RefreshCw, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navigate, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MontrosePanel } from '@/components/portfolio/MontrosePanel';
@@ -24,7 +23,8 @@ export default function Portfolio() {
   const { t, language } = useLanguage();
   const copy = workspaceExperience[language];
   const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'portfolios' ? 'portfolios' : 'economy';
+  const requested = params.get('view');
+  const view = requested === 'accounts' || requested === 'history' || requested === 'manual' ? requested : 'portfolios';
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showCreate, setShowCreate] = useState(false);
@@ -41,7 +41,7 @@ export default function Portfolio() {
       if (error) throw error;
       return data;
     },
-    enabled: !!user,
+    enabled: !!user && view === 'manual',
   });
 
   const createPortfolio = useMutation({
@@ -83,27 +83,32 @@ export default function Portfolio() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <PageHeader eyebrow={copy.portfolio} title={t.portfolio.title} description={copy.portfolioDescription} />
-
-        <Tabs value={view} onValueChange={value => setParams(previous => { const next = new URLSearchParams(previous); if (value === 'portfolios') next.set('view', value); else next.delete('view'); return next; })}>
+        <h1 className="text-2xl font-semibold tracking-tight">{t.portfolio.title}</h1>
+        <Tabs value={view} onValueChange={value => setParams(value === 'portfolios' ? {} : { view: value })}>
           <TabsList className="mb-4">
-            <TabsTrigger value="economy">
-              <Wallet className="h-4 w-4 mr-2" />
-              {sv ? 'Ekonomisk översikt' : 'Economy Overview'}
-            </TabsTrigger>
-            <TabsTrigger value="portfolios">
-              <Briefcase className="h-4 w-4 mr-2" />
-              {sv ? 'Portföljer' : 'Portfolios'}
-            </TabsTrigger>
+            <TabsTrigger value="portfolios">Montrose</TabsTrigger>
+            <TabsTrigger value="accounts">{sv ? 'Övriga konton' : 'Other accounts'}</TabsTrigger>
+            <TabsTrigger value="history">{sv ? 'Historik' : 'History'}</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="economy">
-            <EconomyOverview />
-          </TabsContent>
-
           <TabsContent value="portfolios">
+            <MontrosePanel key={user.id} userId={user.id} />
+          </TabsContent>
+          <TabsContent value="accounts" className="space-y-5">
+            <EconomyOverview accountsOnly />
+            <Link className="inline-flex items-center gap-2 text-sm text-primary" to="?view=manual">
+              <Briefcase className="h-4 w-4" />{sv ? 'Manuella portföljer' : 'Manual portfolios'}
+            </Link>
+          </TabsContent>
+          <TabsContent value="history" className="space-y-5">
+            <details className="rounded-xl border p-4">
+              <summary className="cursor-pointer font-medium">{sv ? 'Tidigare saldon och ekonomisk översikt' : 'Past balances and economy overview'}</summary>
+              <div className="mt-5"><EconomyOverview /></div>
+            </details>
+            <Link className="text-sm text-primary" to="?view=manual">{sv ? 'Manuella portföljer' : 'Manual portfolios'}</Link>
+            <MontrosePanel key={user.id} userId={user.id} history />
+          </TabsContent>
+          <TabsContent value="manual">
             <div className="space-y-6">
-              <MontrosePanel key={user.id} userId={user.id} />
               {portfolios && portfolios.length > 0 && (
                 <PortfolioOverview portfolios={portfolios.map(p => ({ id: p.id, name: p.name }))} />
               )}

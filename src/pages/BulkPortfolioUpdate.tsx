@@ -170,7 +170,7 @@ export default function BulkPortfolioUpdate() {
     <MainLayout>
       <div className="space-y-6">
         <div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/portfolio?view=portfolios')} className="gap-1.5">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/portfolio?view=manual')} className="gap-1.5">
             <ArrowLeft className="h-4 w-4" />
             {sv ? 'Tillbaka' : 'Back'}
           </Button>

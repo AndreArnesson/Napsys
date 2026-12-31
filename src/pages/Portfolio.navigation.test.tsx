@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import Portfolio from './Portfolio';
 
+vi.mock('@/components/portfolio/MontrosePanel', () => ({ MontrosePanel: ({ history }) => <p>{history ? 'Saved snapshots' : 'Current holdings'}</p> }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' }, loading: false }) }));
 vi.mock('@/components/layout/MainLayout', () => ({ MainLayout: ({ children }) => children }));
 vi.mock('@/components/economy/EconomyOverview', () => ({ EconomyOverview: () => <p>Economy view</p> }));
@@ -23,7 +24,7 @@ function mount(path: string) {
 
 describe('portfolio navigation', () => {
   it('opens a linked portfolio without placing delete actions inside its link', async () => {
-    mount('/portfolio?view=portfolios');
+    mount('/portfolio?view=manual');
     const link = await screen.findByRole('link', { name: /Research portfolio/ });
     expect(link).toHaveAttribute('href', '/portfolio/research');
     expect(link.querySelector('button')).toBeNull();
@@ -31,13 +32,15 @@ describe('portfolio navigation', () => {
     fireEvent.click(link);
     fireEvent.click(screen.getByRole('button', { name: 'Return to portfolios' }));
     expect(await screen.findByRole('link', { name: /Research portfolio/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Portfolios' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('keeps the economy overview as the default view', async () => {
+  it('shows Montrose as the default view', async () => {
     mount('/portfolio');
-    expect(screen.getByText('Economy view')).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Portfolios' }), { button: 0, ctrlKey: false });
+    expect(screen.getByText('Current holdings')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'History' }), { button: 0, ctrlKey: false });
+    expect(screen.getByText('Saved snapshots')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Other accounts' }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByText('Manual portfolios'));
     expect(await screen.findByRole('link', { name: /Research portfolio/ })).toBeInTheDocument();
     expect(screen.queryByText('Economy view')).not.toBeInTheDocument();
   });

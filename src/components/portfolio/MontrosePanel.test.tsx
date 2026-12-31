@@ -47,7 +47,8 @@ it('shows weights only for linked owner cards and switches ownership filters', (
 it('opens the private snapshot, identifies linked companies and filters to unmatched holdings', () => {
   mount(true);
   expect(screen.getByRole('button', { name: 'Sync now' })).toBeEnabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Show holdings' }));
+  expect(screen.getByText('Fund')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Link company' }));
   expect(screen.getByRole('link', { name: 'Sample AB' })).toHaveAttribute('href', '/company/owned');
   expect(screen.getByLabelText('Link company Sample AB')).toHaveValue('owned');
   fireEvent.click(screen.getByLabelText('Show unlinked only'));

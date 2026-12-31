@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChevronDown, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMontrose } from '@/hooks/useMontrose';
@@ -12,14 +12,14 @@ import { supabase } from '@/integrations/supabase/client';
 
 type Action = { action: 'connect' | 'disconnect' | 'sync' } | { action: 'callback'; code: string; state: string };
 
-export function MontrosePanel({ userId }: { userId: string }) {
+export function MontrosePanel({ userId, history = false }: { userId: string; history?: boolean }) {
   const { language } = useLanguage();
   const copy = montroseCopy[language];
   const locale = language === 'sv' ? 'sv-SE' : 'en-GB';
   const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 });
   const [params, setParams] = useSearchParams();
-  const [expanded, setExpanded] = useState(false);
+  const [matching, setMatching] = useState(false);
   const [date, setDate] = useState('');
   const [search, setSearch] = useState('');
   const [unlinked, setUnlinked] = useState(false);
@@ -88,57 +88,53 @@ export function MontrosePanel({ userId }: { userId: string }) {
   const status = settings.data?.status;
   const connected = status === 'active' || status === 'retry';
   const latest = settings.data?.history[0];
-  const rows = data?.positions.filter(p => (!unlinked || !data.links.get(p.id)) &&
+  const rows = data?.positions.filter(p => (!matching || !unlinked || !data.links.get(p.id)) &&
     (p.name + ' ' + p.ticker).toLowerCase().includes(search.trim().toLowerCase())) ?? [];
   const selectClass = 'h-9 max-w-full rounded-md border bg-background px-2 text-sm';
   return (
     <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-6" aria-label="Montrose">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold">Montrose · {copy.title}</h2>
-          {latest && <p className="mt-1 text-xs text-muted-foreground">{copy.synced} {new Date(latest.synced_at).toLocaleString(locale)}</p>}
+          <h2 className="text-lg font-semibold">Montrose {history && (language === 'sv' ? '· Historik' : '· History')}</h2>
+          {!history && latest && <p className="mt-1 text-xs text-muted-foreground">{copy.synced} {new Date(latest.synced_at).toLocaleString(locale)}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {(connected || status === 'renew') && <Button variant="ghost" disabled={sync.isPending}
-            onClick={() => { if (confirm(copy.confirm)) sync.mutate({ action: 'disconnect' }); }}>{copy.disconnect}</Button>}
-          <Button disabled={sync.isPending || settings.isLoading} onClick={() => sync.mutate({ action: connected ? 'sync' : 'connect' })}>
+        {!history && <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={sync.isPending || settings.isLoading} onClick={() => sync.mutate({ action: connected ? 'sync' : 'connect' })}>
             <RefreshCw className={sync.isPending ? 'mr-2 h-4 w-4 animate-spin' : 'mr-2 h-4 w-4'} />
             {connected ? copy.sync : status === 'renew' ? copy.renew : copy.connect}
           </Button>
-        </div>
+        </div>}
       </div>
       {(isError || settings.isError) && <p role="alert" className="text-sm text-destructive">{copy.load}</p>}
-      {settings.data && <p className="text-sm text-muted-foreground" role="status">
+      {history && settings.data && !latest && <p>{copy.missing}</p>}
+      {!history && settings.data && (status !== 'active' || !latest) && <p className="text-sm text-muted-foreground" role="status">
         {status === 'renew' ? copy.expired : status === 'retry' ? copy.retry : connected ? copy.active : copy.setup} {copy.private}
       </p>}
       {latest && <>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
           <div>
             <p className="text-xs text-muted-foreground">{copy.summary}</p>
-            <p className="text-xl font-semibold tabular-nums">{data ? amount.format(data.total) + ' SEK' : '—'}</p>
-            {data && <p className="text-sm">{data.positions.length} {copy.positions} · {data.unmatched} {copy.unmatched}</p>}
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">{data ? amount.format(data.total) + ' SEK' : '—'}</p>
+            {data && <p className="text-sm">{data.positions.length} {copy.positions}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select className={selectClass} value={date || latest.snapshot_date} aria-label={copy.history}
+            {history && <select className={selectClass} value={date || latest.snapshot_date} aria-label={copy.history}
               onChange={event => setDate(event.target.value === latest.snapshot_date ? '' : event.target.value)}>
               {settings.data.history.map(item => <option key={item.snapshot_date}>{item.snapshot_date}</option>)}
-            </select>
-            <Button variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-              {expanded ? copy.hide : copy.show}<ChevronDown className="ml-1 h-4 w-4" />
-            </Button>
+            </select>}
           </div>
         </div>
         <p className="text-xs text-muted-foreground">{copy.description}</p>
-        {expanded && data && <>
+        {data && <>
           <div className="flex flex-wrap items-center gap-3">
             <Input className="max-w-xs" aria-label={copy.search} placeholder={copy.search} value={search} onChange={e => setSearch(e.target.value)} />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unlinked} onChange={e => setUnlinked(e.target.checked)} />{copy.onlyMissing}</label>
+            {!history && <Button variant="ghost" aria-pressed={matching} onClick={() => setMatching(!matching)}>{copy.match}</Button>}
+            {matching && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unlinked} onChange={e => setUnlinked(e.target.checked)} />{copy.onlyMissing}</label>}
           </div>
-          {date && <p className="text-sm text-muted-foreground">{copy.historical}</p>}
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full whitespace-nowrap text-right text-sm tabular-nums">
               <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
-                <tr>{[copy.instrument, copy.quantity, copy.value, copy.weight, copy.gain, copy.match].map(label =>
+                <tr>{[copy.instrument, copy.quantity, copy.value, copy.weight, copy.gain, ...(matching ? [copy.match] : [])].map(label =>
                   <th key={label} className="px-3 py-2 first:text-left">{label}</th>)}</tr>
               </thead>
               <tbody>{rows.map(p => {
@@ -152,13 +148,13 @@ export function MontrosePanel({ userId }: { userId: string }) {
                   <td className="px-3">{amount.format(p.value)}</td>
                   <td className="px-3">{data.total ? percent.format(p.value / data.total) : '—'}</td>
                   <td className="px-3">{p.gain == null ? '—' : amount.format(p.gain)}</td>
-                  <td className="px-3">
+                  {matching && <td className="px-3">
                     <select className={selectClass + ' w-48'} aria-label={copy.match + ' ' + p.name} disabled={!!date || link.isPending}
                       value={company ?? ''} onChange={e => link.mutate({ id: p.id, company: e.target.value })}>
                       <option value="">{copy.none}</option>
                       {settings.data.companies.map(c => <option key={c.id} value={c.id}>{c.name} {c.ticker}</option>)}
                     </select>
-                  </td>
+                  </td>}
                 </tr>;
               })}</tbody>
             </table>
@@ -166,6 +162,11 @@ export function MontrosePanel({ userId }: { userId: string }) {
           </div>
         </>}
       </>}
+      {!history && (connected || status === 'renew') && <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer">{language === 'sv' ? 'Anslutning' : 'Connection'}</summary>
+        <p className="mt-2">{status === 'active' && copy.active} {copy.private}</p>
+        <Button variant="ghost" disabled={sync.isPending} onClick={() => { if (confirm(copy.confirm)) sync.mutate({ action: 'disconnect' }); }}>{copy.disconnect}</Button>
+      </details>}
     </section>
   );
 }
