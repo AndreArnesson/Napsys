@@ -529,7 +529,7 @@ export default function Dashboard() {
                 <Button key={value} size="sm" variant={ownership === value ? 'secondary' : 'ghost'}
                   aria-pressed={ownership === value} onClick={() => setOwnership(value)}>{broker[value]}</Button>
               ))}
-              <Link to="/portfolio?view=portfolios" className="text-xs text-muted-foreground hover:underline sm:ml-auto">
+              <Link to="/portfolio?view=distribution" className="text-xs text-muted-foreground hover:underline sm:ml-auto">
                 Montrose · {holdings.snapshot.snapshot_date} · {holdings.unmatched ? holdings.unmatched + ' ' + broker.unmatched : broker.link}
               </Link>
             </div>

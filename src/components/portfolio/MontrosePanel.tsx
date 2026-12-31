@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 type Action = { action: 'connect' | 'disconnect' | 'sync' } | { action: 'callback'; code: string; state: string };
 
-export function MontrosePanel({ userId, history = false }: { userId: string; history?: boolean }) {
+export function MontrosePanel({ userId, compact = false }: { userId: string; compact?: boolean }) {
   const { language } = useLanguage();
   const copy = montroseCopy[language];
   const locale = language === 'sv' ? 'sv-SE' : 'en-GB';
@@ -21,6 +21,7 @@ export function MontrosePanel({ userId, history = false }: { userId: string; his
   const [params, setParams] = useSearchParams();
   const [matching, setMatching] = useState(false);
   const [date, setDate] = useState('');
+  const history = !!date;
   const [search, setSearch] = useState('');
   const [unlinked, setUnlinked] = useState(false);
   const cache = useQueryClient();
@@ -98,7 +99,7 @@ export function MontrosePanel({ userId, history = false }: { userId: string; his
           <h2 className="text-lg font-semibold">Montrose {history && (language === 'sv' ? '· Historik' : '· History')}</h2>
           {!history && latest && <p className="mt-1 text-xs text-muted-foreground">{copy.synced} {new Date(latest.synced_at).toLocaleString(locale)}</p>}
         </div>
-        {!history && <div className="flex flex-wrap gap-2">
+        {!history && (!compact || status !== 'active' || !latest) && <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={sync.isPending || settings.isLoading} onClick={() => sync.mutate({ action: connected ? 'sync' : 'connect' })}>
             <RefreshCw className={sync.isPending ? 'mr-2 h-4 w-4 animate-spin' : 'mr-2 h-4 w-4'} />
             {connected ? copy.sync : status === 'renew' ? copy.renew : copy.connect}
@@ -118,14 +119,15 @@ export function MontrosePanel({ userId, history = false }: { userId: string; his
             {data && <p className="text-sm">{data.positions.length} {copy.positions}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {history && <select className={selectClass} value={date || latest.snapshot_date} aria-label={copy.history}
-              onChange={event => setDate(event.target.value === latest.snapshot_date ? '' : event.target.value)}>
+            {!compact && <select className={selectClass} value={date || latest.snapshot_date} aria-label={copy.history}
+              onChange={event => { setMatching(false); setDate(event.target.value === latest.snapshot_date ? '' : event.target.value); }}>
               {settings.data.history.map(item => <option key={item.snapshot_date}>{item.snapshot_date}</option>)}
             </select>}
           </div>
         </div>
         <p className="text-xs text-muted-foreground">{copy.description}</p>
-        {data && <>
+        {compact && <Link className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline" to="?view=distribution">{language === 'sv' ? 'Visa portföljfördelning' : 'View allocation'} →</Link>}
+        {!compact && data && <>
           <div className="flex flex-wrap items-center gap-3">
             <Input className="max-w-xs" aria-label={copy.search} placeholder={copy.search} value={search} onChange={e => setSearch(e.target.value)} />
             {!history && <Button variant="ghost" aria-pressed={matching} onClick={() => setMatching(!matching)}>{copy.match}</Button>}
@@ -146,7 +148,12 @@ export function MontrosePanel({ userId, history = false }: { userId: string; his
                   </td>
                   <td className="px-3">{p.quantity.toLocaleString(locale, { maximumFractionDigits: 6 })}</td>
                   <td className="px-3">{amount.format(p.value)}</td>
-                  <td className="px-3">{data.total ? percent.format(p.value / data.total) : '—'}</td>
+                  <td className="px-3">
+                    {data.total ? percent.format(p.value / data.total) : '—'}
+                    {data.total > 0 && <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full bg-primary" style={{ width: Math.max(0, p.value / data.total * 100) + '%' }} />
+                    </div>}
+                  </td>
                   <td className="px-3">{p.gain == null ? '—' : amount.format(p.gain)}</td>
                   {matching && <td className="px-3">
                     <select className={selectClass + ' w-48'} aria-label={copy.match + ' ' + p.name} disabled={!!date || link.isPending}
@@ -162,7 +169,7 @@ export function MontrosePanel({ userId, history = false }: { userId: string; his
           </div>
         </>}
       </>}
-      {!history && (connected || status === 'renew') && <details className="text-xs text-muted-foreground">
+      {!compact && !history && (connected || status === 'renew') && <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">{language === 'sv' ? 'Anslutning' : 'Connection'}</summary>
         <p className="mt-2">{status === 'active' && copy.active} {copy.private}</p>
         <Button variant="ghost" disabled={sync.isPending} onClick={() => { if (confirm(copy.confirm)) sync.mutate({ action: 'disconnect' }); }}>{copy.disconnect}</Button>

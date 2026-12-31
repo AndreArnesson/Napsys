@@ -1,3 +1,4 @@
+import { ValueHistory } from '@/components/economy/EconomySnapshotHistory';
 import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -80,6 +81,16 @@ export default function Portfolio() {
 
   if (!user) return <Navigate to="/auth" replace />;
 
+  if (requested === 'distribution') return (
+    <MainLayout>
+      <div className="space-y-5">
+        <Link className="text-sm text-primary" to="/portfolio">← {t.portfolio.title}</Link>
+        <h1 className="text-2xl font-semibold">{sv ? 'Portföljfördelning' : 'Portfolio allocation'}</h1>
+        <MontrosePanel key={user.id} userId={user.id} />
+      </div>
+    </MainLayout>
+  );
+
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -91,7 +102,7 @@ export default function Portfolio() {
             <TabsTrigger value="history">{sv ? 'Historik' : 'History'}</TabsTrigger>
           </TabsList>
           <TabsContent value="portfolios">
-            <MontrosePanel key={user.id} userId={user.id} />
+            <MontrosePanel compact key={user.id} userId={user.id} />
           </TabsContent>
           <TabsContent value="accounts" className="space-y-5">
             <EconomyOverview accountsOnly />
@@ -100,12 +111,7 @@ export default function Portfolio() {
             </Link>
           </TabsContent>
           <TabsContent value="history" className="space-y-5">
-            <details className="rounded-xl border p-4">
-              <summary className="cursor-pointer font-medium">{sv ? 'Tidigare saldon och ekonomisk översikt' : 'Past balances and economy overview'}</summary>
-              <div className="mt-5"><EconomyOverview /></div>
-            </details>
-            <Link className="text-sm text-primary" to="?view=manual">{sv ? 'Manuella portföljer' : 'Manual portfolios'}</Link>
-            <MontrosePanel key={user.id} userId={user.id} history />
+            <ValueHistory />
           </TabsContent>
           <TabsContent value="manual">
             <div className="space-y-6">

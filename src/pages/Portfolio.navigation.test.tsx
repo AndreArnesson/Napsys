@@ -1,3 +1,4 @@
+vi.mock('@/components/economy/EconomySnapshotHistory', () => ({ ValueHistory: () => <p>Saved snapshots</p> }));
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import Portfolio from './Portfolio';
 
-vi.mock('@/components/portfolio/MontrosePanel', () => ({ MontrosePanel: ({ history }) => <p>{history ? 'Saved snapshots' : 'Current holdings'}</p> }));
+vi.mock('@/components/portfolio/MontrosePanel', () => ({ MontrosePanel: ({ compact }) => <p>{compact ? 'Current value' : 'Allocation'}</p> }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' }, loading: false }) }));
 vi.mock('@/components/layout/MainLayout', () => ({ MainLayout: ({ children }) => children }));
 vi.mock('@/components/economy/EconomyOverview', () => ({ EconomyOverview: () => <p>Economy view</p> }));
@@ -34,9 +35,15 @@ describe('portfolio navigation', () => {
     expect(await screen.findByRole('link', { name: /Research portfolio/ })).toBeInTheDocument();
   });
 
+  it('opens the full allocation separately', () => {
+    mount('/portfolio?view=distribution');
+    expect(screen.getByText('Allocation')).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
+
   it('shows Montrose as the default view', async () => {
     mount('/portfolio');
-    expect(screen.getByText('Current holdings')).toBeInTheDocument();
+    expect(screen.getByText('Current value')).toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'History' }), { button: 0, ctrlKey: false });
     expect(screen.getByText('Saved snapshots')).toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Other accounts' }), { button: 0, ctrlKey: false });

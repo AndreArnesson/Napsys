@@ -67,36 +67,10 @@ function formatNum(val: number) {
   return new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 }).format(val);
 }
 
-export function EconomySnapshotHistory({ currentEntries, onOpenEntries }: Props) {
+function useSavedBalances() {
   const { user } = useAuth();
-  const { language } = useLanguage();
-  const queryClient = useQueryClient();
-  const sv = language === 'sv';
-
-  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
-  const [openPortfolios, setOpenPortfolios] = useState<Set<string>>(new Set());
-  const [editMap, setEditMap] = useState<Record<string, EditState>>({});
-  const [sortAsc, setSortAsc] = useState(false);
-  const [saving, setSaving] = useState<Record<string, boolean>>({});
-  const [deleting, setDeleting] = useState<Record<string, boolean>>({});
-
-  const [snapshotDate, setSnapshotDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [snapshotNote, setSnapshotNote] = useState('');
-  const [recordingSnapshot, setRecordingSnapshot] = useState(false);
-
-  const latestEntryDate = currentEntries.reduce<string | null>(
-    (latest, entry) => entry.entry_date <= snapshotDate && (!latest || entry.entry_date > latest) ? entry.entry_date : latest,
-    null,
-  );
-  const latestEntries = latestEntryDate
-    ? currentEntries.filter(entry => entry.entry_date === latestEntryDate)
-    : [];
-  const latestBalancesForSnapshotDate = getLatestBalances(currentEntries, snapshotDate);
-  const economyValuesMatchSnapshotDate = latestBalancesForSnapshotDate.length > 0
-    && latestBalancesForSnapshotDate.every(entry => isSameUpdateDate(snapshotDate, entry.entry_date));
-
-  const { data: snapshots = [] } = useQuery<Snapshot[]>({
-    queryKey: ['economy_snapshots'],
+  return useQuery<Snapshot[]>({
+    queryKey: ['economy_snapshots', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('economy_snapshots')
@@ -126,6 +100,105 @@ export function EconomySnapshotHistory({ currentEntries, onOpenEntries }: Props)
     },
     enabled: !!user,
   });
+}
+
+export function ValueHistory() {
+  const { user } = useAuth();
+  const { language } = useLanguage();
+  const sv = language === 'sv';
+  const saved = useSavedBalances();
+  const balances = useQuery({
+    queryKey: ['economy_entries', user?.id, 'history'],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('economy_entries')
+        .select('id, category, label, amount, entry_date, created_at').order('entry_date', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const broker = useQuery({
+    queryKey: ['montrose', user?.id, 'daily-values'],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('montrose_snapshots')
+        .select('snapshot_date, positions').eq('user_id', user!.id).order('snapshot_date', { ascending: false });
+      if (error) throw error;
+      return data.map(row => ({
+        date: row.snapshot_date,
+        total: (row.positions as { value: number }[]).reduce((sum, p) => sum + p.value, 0),
+      }));
+    },
+  });
+  const totals = new Map<string, number>();
+  const firstSync = broker.data?.at(-1)?.date;
+  for (const entry of balances.data ?? []) {
+    if (firstSync && entry.entry_date >= firstSync) continue;
+    if (!totals.has(entry.entry_date)) {
+      totals.set(entry.entry_date, calculateSnapshotNetWorth(getLatestBalances(balances.data ?? [], entry.entry_date)));
+    }
+  }
+  // Prefer the saved total to a reconstruction from individual account entries.
+  for (const snap of saved.data ?? []) {
+    totals.set(snap.snapshot_date, calculateSnapshotNetWorth(snap.entries,
+      (snap.portfolio_data ?? []).filter(p => isSameUpdateDate(snap.snapshot_date, p.snapshot_date))));
+  }
+  const combined = Array.from(totals, ([date, total]) => ({ date, total })).sort((a, b) => b.date.localeCompare(a.date));
+  const amount = new Intl.NumberFormat(sv ? 'sv-SE' : 'en-GB', { maximumFractionDigits: 0 });
+  function section(title: string, rows: { date: string; total: number }[], error: boolean, loading: boolean) {
+    return <section className="space-y-3">
+      <h2 className="font-semibold">{title}</h2>
+      {error ? <p role="alert">{sv ? 'Kunde inte läsa historiken.' : 'Could not load history.'}</p>
+        : loading ? <p>…</p> : !rows.length ? <p>{sv ? 'Inga sparade värden.' : 'No saved values.'}</p>
+        : <div className="max-h-80 overflow-auto rounded-lg border">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="sticky top-0 bg-muted text-muted-foreground"><tr>
+              <th className="px-4 py-2 text-left">{sv ? 'Datum' : 'Date'}</th>
+              <th className="px-4 py-2 text-right">{sv ? 'Totalvärde' : 'Total value'} (SEK)</th>
+            </tr></thead>
+            <tbody>{rows.map(row => <tr key={row.date} className="border-t">
+              <td className="px-4 py-2">{row.date}</td>
+              <td className="px-4 py-2 text-right">{amount.format(row.total)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+    </section>;
+  }
+  return <div className="max-w-2xl space-y-6">
+    {section(sv ? 'Tidigare samlade värden' : 'Previous combined values', combined, saved.isError || balances.isError || broker.isError, saved.isLoading || balances.isLoading || broker.isLoading)}
+    {section(sv ? 'Montrose · värdepapper' : 'Montrose · securities', broker.data ?? [], broker.isError, broker.isLoading)}
+  </div>;
+}
+
+export function EconomySnapshotHistory({ currentEntries, onOpenEntries }: Props) {
+  const { user } = useAuth();
+  const { language } = useLanguage();
+  const queryClient = useQueryClient();
+  const sv = language === 'sv';
+
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const [openPortfolios, setOpenPortfolios] = useState<Set<string>>(new Set());
+  const [editMap, setEditMap] = useState<Record<string, EditState>>({});
+  const [sortAsc, setSortAsc] = useState(false);
+  const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const [deleting, setDeleting] = useState<Record<string, boolean>>({});
+
+  const [snapshotDate, setSnapshotDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [snapshotNote, setSnapshotNote] = useState('');
+  const [recordingSnapshot, setRecordingSnapshot] = useState(false);
+
+  const latestEntryDate = currentEntries.reduce<string | null>(
+    (latest, entry) => entry.entry_date <= snapshotDate && (!latest || entry.entry_date > latest) ? entry.entry_date : latest,
+    null,
+  );
+  const latestEntries = latestEntryDate
+    ? currentEntries.filter(entry => entry.entry_date === latestEntryDate)
+    : [];
+  const latestBalancesForSnapshotDate = getLatestBalances(currentEntries, snapshotDate);
+  const economyValuesMatchSnapshotDate = latestBalancesForSnapshotDate.length > 0
+    && latestBalancesForSnapshotDate.every(entry => isSameUpdateDate(snapshotDate, entry.entry_date));
+
+  const { data: snapshots = [] } = useSavedBalances();
   const snapshotAlreadyExists = snapshots.some(snapshot => snapshot.snapshot_date === snapshotDate);
 
   const recordSnapshot = async () => {

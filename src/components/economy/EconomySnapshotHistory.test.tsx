@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { format, parseISO, subDays } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '@/i18n/LanguageContext';
-import { EconomySnapshotHistory } from './EconomySnapshotHistory';
+import { EconomySnapshotHistory, ValueHistory } from './EconomySnapshotHistory';
 
 const { supabaseMock, authMock } = vi.hoisted(() => ({
   supabaseMock: {
@@ -177,4 +177,20 @@ describe('EconomySnapshotHistory', () => {
     expect(mismatchedWrite.portfolio_data).toEqual([]);
     expect(supabaseMock.fixtures.calls).not.toContainEqual(expect.objectContaining({ table: 'portfolio_snapshots', operation: 'select' }));
   });
+});
+
+it('shows only dates and totals and keeps broker values separate from combined balances', () => {
+  const cache = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  cache.setQueryData(['economy_snapshots', 'user-1'], [{ snapshot_date: '2026-01-01', entries: [
+    { label: 'Hidden bank', amount: 500, category: 'bank_account' },
+    { label: 'Loan', amount: -100, category: 'debt' },
+  ] }]);
+  cache.setQueryData(['economy_entries', 'user-1', 'history'], [
+    { label: 'Bank', entry_date: '2026-01-01', amount: 800, category: 'bank_account' },
+    { label: 'Bank', entry_date: '2026-02-02', amount: 900, category: 'bank_account' },
+  ]);
+  cache.setQueryData(['montrose', 'user-1', 'daily-values'], [{ date: '2026-02-01', total: 700 }]);
+  render(<QueryClientProvider client={cache}><LanguageProvider defaultLanguage="en"><ValueHistory /></LanguageProvider></QueryClientProvider>);
+  expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['2026-01-01', '400', '2026-02-01', '700']);
+  expect(screen.queryByText('Hidden bank')).toBeNull();
 });
