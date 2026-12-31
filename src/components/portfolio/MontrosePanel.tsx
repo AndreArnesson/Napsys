@@ -1,3 +1,4 @@
+import { OwnershipList } from './HistoricalPortfolio';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -125,9 +126,12 @@ export function MontrosePanel({ userId, compact = false }: { userId: string; com
             </select>}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">{copy.description}</p>
+        {!history && <p className="text-xs text-muted-foreground">{copy.description}</p>}
+        {history && data && <OwnershipList rows={data.positions.map(p => ({
+          company_name: p.name, ticker: p.ticker, shares_count: p.quantity, value_sek: p.value,
+        }))} />}
         {compact && <Link className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline" to="?view=distribution">{language === 'sv' ? 'Visa portföljfördelning' : 'View allocation'} →</Link>}
-        {!compact && data && <>
+        {!compact && !history && data && <>
           <div className="flex flex-wrap items-center gap-3">
             <Input className="max-w-xs" aria-label={copy.search} placeholder={copy.search} value={search} onChange={e => setSearch(e.target.value)} />
             {!history && <Button variant="ghost" aria-pressed={matching} onClick={() => setMatching(!matching)}>{copy.match}</Button>}

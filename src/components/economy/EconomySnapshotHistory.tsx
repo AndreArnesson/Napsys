@@ -67,7 +67,7 @@ function formatNum(val: number) {
   return new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 }).format(val);
 }
 
-function useSavedBalances() {
+export function useSavedBalances() {
   const { user } = useAuth();
   return useQuery<Snapshot[]>({
     queryKey: ['economy_snapshots', user?.id],

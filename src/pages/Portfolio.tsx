@@ -1,3 +1,4 @@
+import { HistoricalPortfolio } from '@/components/portfolio/HistoricalPortfolio';
 import { ValueHistory } from '@/components/economy/EconomySnapshotHistory';
 import { workspaceExperience } from '@/i18n/workspaceExperience';
 import { useState } from 'react';
@@ -81,6 +82,16 @@ export default function Portfolio() {
 
   if (!user) return <Navigate to="/auth" replace />;
 
+  if (requested === 'holdings') return (
+    <MainLayout>
+      <div className="space-y-5">
+        <Link className="text-sm text-primary" to="?view=history">← {sv ? 'Historik' : 'History'}</Link>
+        <h1 className="text-2xl font-semibold">{sv ? 'Historiska innehav' : 'Historical holdings'}</h1>
+        <HistoricalPortfolio userId={user.id} key={user.id} />
+      </div>
+    </MainLayout>
+  );
+
   if (requested === 'distribution') return (
     <MainLayout>
       <div className="space-y-5">
@@ -111,13 +122,18 @@ export default function Portfolio() {
             </Link>
           </TabsContent>
           <TabsContent value="history" className="space-y-5">
+            <Link className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline" to="?view=holdings">
+              {sv ? 'Visa historiska innehav' : 'View historical holdings'} <ChevronRight className="h-4 w-4" />
+            </Link>
             <ValueHistory />
           </TabsContent>
           <TabsContent value="manual">
             <div className="space-y-6">
-              {portfolios && portfolios.length > 0 && (
+              <Link className="text-sm font-medium text-primary" to="?view=holdings">{sv ? 'Visa historiska innehav' : 'View historical holdings'} →</Link>
+              {portfolios && portfolios.length > 0 && <details>
+                <summary className="cursor-pointer text-sm">{sv ? 'Visa diagram' : 'Show charts'}</summary>
                 <PortfolioOverview portfolios={portfolios.map(p => ({ id: p.id, name: p.name }))} />
-              )}
+              </details>}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h2 className="text-xl font-bold">{sv ? 'Portföljer' : 'Portfolios'}</h2>
                 <div className="flex flex-wrap gap-2">
