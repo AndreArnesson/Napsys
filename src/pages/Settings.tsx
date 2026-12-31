@@ -1,3 +1,5 @@
+import { AlertSettings } from '@/components/company/HoldingAlerts';
+import { readRules } from '@/lib/holdingAlerts';
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,6 +26,10 @@ export default function Settings() {
   const copy = workspaceExperience[language];
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
+
+  const [rules, setRules] = useState(() => readRules(user?.user_metadata?.holdingAlerts));
+  useEffect(() => { setRules(readRules(user?.user_metadata?.holdingAlerts)); }, [user?.id]);
+  const validRules = rules.months === readRules(rules).months && rules.drop === readRules(rules).drop;
 
   const [displayName, setDisplayName] = useState('');
   const [defaultCurrency, setDefaultCurrency] = useState('SEK');
@@ -75,6 +81,15 @@ export default function Settings() {
     },
   });
 
+  const saveRules = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.auth.updateUser({ data: { holdingAlerts: rules } });
+      if (error) throw error;
+    },
+    onSuccess: () => toast.success(t.common.success),
+    onError: () => toast.error(t.common.error),
+  });
+
   const exportBackup = useMutation({
     mutationFn: () => runBackup(),
     onSuccess: (backup) => {
@@ -100,6 +115,14 @@ export default function Settings() {
     <MainLayout>
       <div className="max-w-4xl space-y-6">
         <PageHeader eyebrow={copy.account} title={t.settings.title} description={copy.settingsDescription} />
+
+        <fieldset className="min-w-0 space-y-3" disabled={saveRules.isPending}>
+          <AlertSettings rules={rules} onChange={setRules} />
+          <Button size="sm" onClick={() => saveRules.mutate()} disabled={!validRules || saveRules.isPending}>
+            {language === 'sv' ? 'Spara notisinställningar' : 'Save alert settings'}
+          </Button>
+        </fieldset>
+        {!validRules && <p role="alert" className="text-sm text-destructive">{language === 'sv' ? 'Ange heltal, 1–120 månader och 1–100 %.' : 'Enter whole numbers, 1–120 months and 1–100%.'}</p>}
 
         <div className="grid items-start gap-6 md:grid-cols-2">
         {/* Profile Settings */}

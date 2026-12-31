@@ -55,3 +55,12 @@ it('opens the private snapshot, identifies linked companies and filters to unmat
   expect(screen.queryByLabelText('Link company Sample AB')).toBeNull();
   expect(screen.getByLabelText('Link company Fund')).toHaveValue('');
 });
+
+it('separates missing analysis from unlinked instruments', () => {
+  mount();
+  fireEvent.click(screen.getByRole('button', { name: /Owned without my analysis 1/ }));
+  expect(screen.getAllByText('Sample AB')).toHaveLength(2);
+  expect(screen.queryByText('Fund')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Unlinked 1/ }));
+  expect(screen.getByText('Fund')).toBeInTheDocument();
+});

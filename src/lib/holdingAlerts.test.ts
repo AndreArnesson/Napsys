@@ -1,0 +1,28 @@
+import { expect, it } from 'vitest';
+import { defaults, evaluateHoldings, readRules } from './holdingAlerts';
+
+const company = { name: 'A', id: 'a', current_price: 120, trading_currency: 'SEK' };
+const analysis = { created_at: '2025-01-01T00:00:00Z', current_price: 100, margin_of_safety: 20 };
+const now = new Date('2026-01-01T00:00:00Z');
+const weights = new Map([['a', 0.1]]);
+it('only checks owned companies and ignores drafts and imports', () => {
+  const result = evaluateHoldings([{...company, id:'b'}, {...company, analyses: [
+    {...analysis, is_draft:true}, {...analysis, imported:true},
+  ]}], weights, defaults, now);
+  expect(result).toHaveLength(1);
+  expect(result[0].alerts).toEqual(['missing']);
+});
+it('matches a saved positive MOS and calendar age at the threshold despite a newer draft', () => {
+  expect(evaluateHoldings([{...company, analyses:[analysis,{...analysis,created_at:'2025-12-01',is_draft:true}]}], weights, defaults, now)[0].alerts).toEqual(['stale','mos']);
+});
+it('uses the configured fall and respects disabled alerts', () => {
+  const rows = [{...company,current_price:85,analyses:[analysis]}];
+  expect(evaluateHoldings(rows, weights, {...defaults,months:13,drop:15}, now)[0].alerts).toEqual(['decline']);
+  expect(evaluateHoldings(rows, weights, {...defaults,stale:false,decline:false}, now)[0].alerts).toEqual([]);
+});
+it('skips invalid prices and currency changes', () => {
+  for (const row of [{...analysis,current_price:0},{...analysis,visible_sections:{ trading_currency:'USD' }}]) {
+    expect(evaluateHoldings([{...company,analyses:[row]}],weights,defaults,now)[0].alerts).toEqual(['stale']);
+  }
+  expect(readRules({drop:-1,months:0,missing:false})).toEqual({...defaults,missing:false});
+});

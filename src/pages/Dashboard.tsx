@@ -1,3 +1,4 @@
+import { HoldingAlerts } from '@/components/company/HoldingAlerts';
 import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -69,6 +70,8 @@ export default function Dashboard() {
             rating,
             is_draft,
             margin_of_safety,
+            visible_sections,
+            user_id,
             updated_at,
             created_at,
             imported,
@@ -414,6 +417,11 @@ export default function Dashboard() {
             </Card>
           ))}
         </div>
+
+        {holdings?.snapshot && companies && !companiesError && !holdingsError && (
+          <HoldingAlerts companies={companies.map(c => ({ ...c, analyses: c.analyses?.filter(a => a.user_id === user?.id) }))} weights={holdings.weights}
+            unlinked={holdings.positions.filter(p => !holdings.links.get(p.id)).map(p => p.name)} />
+        )}
 
         {/* Unfinished Analyses */}
         {unfinishedAnalyses.length > 0 && (
