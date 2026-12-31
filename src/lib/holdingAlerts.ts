@@ -24,11 +24,12 @@ type Analysis = {
 };
 export type WatchedCompany = {
   id: string; name: string; current_price?: number | null; trading_currency?: string | null;
+  company_type?: string | null;
   analyses?: Analysis[] | null;
 };
 
 export function evaluateHoldings(companies: WatchedCompany[], weights: Map<string, number>, rules: Rules, now = new Date()) {
-  return companies.filter(c => weights.has(c.id)).map(c => {
+  return companies.filter(c => weights.has(c.id) && c.company_type !== 'etf' && c.company_type !== 'fund').map(c => {
     const latest = (c.analyses ?? []).filter(a => !a.is_draft)
       .sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
     const alerts: AlertKind[] = [];

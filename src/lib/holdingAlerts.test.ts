@@ -36,3 +36,14 @@ it('counts a completed import for coverage and all price and age alerts', () => 
   expect(evaluateHoldings([{ ...aq, current_price: 80 }], weights, defaults, now)[0].alerts)
     .toEqual(['stale', 'decline']);
 });
+
+it.each(['etf', 'fund'])('excludes %s from missing analyses and every holding alert', company_type => {
+  for (const analyses of [[], [analysis]]) {
+    for (const current_price of [80, 120]) {
+      expect(evaluateHoldings([{ ...company, company_type, analyses, current_price }], weights, defaults, now)).toEqual([]);
+    }
+  }
+});
+it('keeps investment companies in scope', () => {
+  expect(evaluateHoldings([{ ...company, company_type: 'investment_company' }], weights, defaults, now)[0].alerts).toEqual(['missing']);
+});
