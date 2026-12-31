@@ -29,7 +29,7 @@ export type WatchedCompany = {
 
 export function evaluateHoldings(companies: WatchedCompany[], weights: Map<string, number>, rules: Rules, now = new Date()) {
   return companies.filter(c => weights.has(c.id)).map(c => {
-    const latest = (c.analyses ?? []).filter(a => !a.is_draft && !a.imported)
+    const latest = (c.analyses ?? []).filter(a => !a.is_draft)
       .sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
     const alerts: AlertKind[] = [];
     if (!latest && rules.missing) alerts.push('missing');

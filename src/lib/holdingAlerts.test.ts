@@ -5,9 +5,9 @@ const company = { name: 'A', id: 'a', current_price: 120, trading_currency: 'SEK
 const analysis = { created_at: '2025-01-01T00:00:00Z', current_price: 100, margin_of_safety: 20 };
 const now = new Date('2026-01-01T00:00:00Z');
 const weights = new Map([['a', 0.1]]);
-it('only checks owned companies and ignores drafts and imports', () => {
+it('only checks owned companies and ignores drafts including imported drafts', () => {
   const result = evaluateHoldings([{...company, id:'b'}, {...company, analyses: [
-    {...analysis, is_draft:true}, {...analysis, imported:true},
+    {...analysis, is_draft:true}, {...analysis, imported:true, is_draft:true},
   ]}], weights, defaults, now);
   expect(result).toHaveLength(1);
   expect(result[0].alerts).toEqual(['missing']);
@@ -25,4 +25,14 @@ it('skips invalid prices and currency changes', () => {
     expect(evaluateHoldings([{...company,analyses:[row]}],weights,defaults,now)[0].alerts).toEqual(['stale']);
   }
   expect(readRules({drop:-1,months:0,missing:false})).toEqual({...defaults,missing:false});
+});
+
+it('counts a completed import for coverage and all price and age alerts', () => {
+  const imported = { ...analysis, imported: true, is_draft: false };
+  const aq = { ...company, name: 'AQ Group', analyses: [imported] };
+  const [result] = evaluateHoldings([aq], weights, defaults, now);
+  expect(result.latest).toBe(imported);
+  expect(result.alerts).toEqual(['stale', 'mos']);
+  expect(evaluateHoldings([{ ...aq, current_price: 80 }], weights, defaults, now)[0].alerts)
+    .toEqual(['stale', 'decline']);
 });

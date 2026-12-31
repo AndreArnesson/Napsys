@@ -19,8 +19,8 @@ export function AlertSettings({ rules, onChange }: { rules: Rules; onChange: (ru
   return <section className="rounded-xl border bg-card p-5">
     <h2 className="text-lg font-semibold">{sv ? 'Bolagsnotiser' : 'Company alerts'}</h2>
     <p className="mt-1 mb-4 text-sm text-muted-foreground">{sv
-      ? 'Visas på startsidan för kopplade Montrose-innehav. Utkast och importer räknas inte som egna analyser.'
-      : 'Shown on the dashboard for linked Montrose holdings. Drafts and imports do not count as your own analyses.'}</p>
+      ? 'Visas på startsidan för kopplade Montrose-innehav. Importerade analyser räknas också. Utkast räknas inte.'
+      : 'Shown on the dashboard for linked Montrose holdings. Imported analyses count. Drafts are excluded.'}</p>
     <div className="divide-y">{(['missing','stale','mos','decline'] as const).map(key => {
       const field = key === 'stale' ? 'months' : key === 'decline' ? 'drop' : null;
       return <div key={key} className="flex flex-wrap items-center gap-3 py-3 text-sm">
